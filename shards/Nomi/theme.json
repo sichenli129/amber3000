@@ -1,0 +1,25 @@
+{
+  "name": "Platinum Red",
+
+  "_comment": "Nomi's 2026 国风赛博朋克 — ivory rice-paper background, 鎏金 gold accents, 中国红 highlights, 墨色 ink text. Inspired by 元宵节 lantern festival energy. A deliberate light-mode flip from Ivy's dark cyberpunk world.",
+
+  "--bg-deep":      "#faf6ee",
+  "--bg-panel":     "#f0e8d8",
+  "--bg-elevated":  "#fffcf5",
+  "--grid":         "rgba(201, 160, 78, 0.18)",
+  "--border":       "#c9a04e",
+
+  "--acid":         "#c9a04e",
+  "--acid-dim":     "#8b6a2c",
+  "--acid-bright":  "#e5c475",
+
+  "--magenta":      "#c8161d",
+  "--cyan":         "#6b4a1c",
+  "--amber":        "#d4a845",
+
+  "--text":         "#2d2d2d",
+  "--text-dim":     "#5c4d32",
+  "--text-faint":   "#8a8071",
+
+  "--warn":         "#c8161d"
+}

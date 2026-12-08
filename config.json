@@ -1,0 +1,49 @@
+{
+    "owner_wechat_name": "YOUR_WECHAT_NAME",
+    "nav_skills": {
+        "_comment": "联系人面板红点监控与跳转 (dot_watcher.py)",
+        "dot_watcher": {
+            "contact_panel_region": {
+                "top": 100,
+                "left": 45,
+                "width": 160,
+                "height": 530
+            },
+            "scan_interval": 2.0,
+            "red_hsv_lower":  [0,   150, 150],
+            "red_hsv_upper":  [10,  255, 255],
+            "red_hsv_lower2": [170, 150, 150],
+            "red_hsv_upper2": [180, 255, 255],
+            "min_dot_pixels": 300,
+            "_note_min_dot": "静音小红点≈183px，带数字徽章≈517px，300是安全分界线"
+        }
+    },
+    "vision_skills": {
+        "_comment": "视觉感知模块 (watcher.py)",
+        "chat_watcher": {
+            "python_executable": "C:\\CSstuff\\Minicoda3\\envs\\ivy_3\\python.exe",
+            "monitor_region": {
+                "top": 100,
+                "left": 396,
+                "width": 866,
+                "height": 800,
+                "_note": "监控区域坐标，用 region_overlay.py 校准"
+            },
+            "chat_header_region": {
+                "top": 125,
+                "left": 396,
+                "width": 600,
+                "height": 45,
+                "_note": "联系人名称标题栏，与 monitor_region 顶部重叠"
+            },
+            "scan_interval": 2.0,
+            "frame_diff_threshold": 1.0,
+            "_note_frame_diff": "jpn1与当前帧均差(0~255)超此值才OCR；过小易误触，过大易漏字",
+            "ocr_config": {
+                "lang": "ch",
+                "use_gpu": true,
+                "show_log": false
+            }
+        }
+    }
+}

@@ -1,0 +1,27 @@
+{
+  "_comment": "Per-shard activity & timing personality for the plaza scheduler (P3). active_hours: list of [start,end] 24h windows (wraps midnight if start>end). post_per_day: avg posts/day. comment_prob / like_prob: chance she reacts to a given peer post. reply_latency_min: [min,max] minutes before a queued reaction fires (range = never instant). Timing IS characterization — tune to taste.",
+
+  "Ivy": {
+    "active_hours": [[22, 3], [10, 13]],
+    "post_per_day": 2.0,
+    "comment_prob": 0.55,
+    "like_prob": 0.30,
+    "reply_latency_min": [5, 90]
+  },
+
+  "Nomi": {
+    "active_hours": [[7, 12], [19, 23]],
+    "post_per_day": 1.5,
+    "comment_prob": 0.45,
+    "like_prob": 0.40,
+    "reply_latency_min": [15, 240]
+  },
+
+  "Yadon": {
+    "active_hours": [[12, 16]],
+    "post_per_day": 0.5,
+    "comment_prob": 0.25,
+    "like_prob": 0.20,
+    "reply_latency_min": [120, 2880]
+  }
+}

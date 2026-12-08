@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>{{ agent.name }} — CALL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+
+{% if initial_theme %}
+<style id="initial-theme-injection">
+  :root {
+    {%- for key, value in initial_theme.items() %}
+      {%- if key.startswith('--') %}
+    {{ key }}: {{ value }};
+      {%- endif %}
+    {%- endfor %}
+  }
+</style>
+{% endif %}
+
+<style>
+  /* ==========================================================================
+     AMBER RESIN — call page (redesign 2026-07, ported from
+     webui_new/amber_resin/call.html preview).
+     The WORLD is amber resin; the SHARD accent (--shard) is adopted from the
+     active shard's theme.json --acid (injected above) and flows only through
+     identity: portrait ring, name-side message edge, live dots, cursor.
+     The <script> block below this style is UNCHANGED from the previous design
+     — every element id and JS-facing class (.msg/.msg-text/.msg-meta,
+     .mic-btn .recording/.processing, .ctrl-btn .active/.warn, .pulse-dot
+     .speaking/.idle, .answer-bar, .send-btn.ready, #timer.ended) survives.
+     ======================================================================== */
+  :root {
+    --resin-0:#0b0603; --resin-1:#140c05; --resin-2:#1e1409;
+    --panel:rgba(56,38,17,.34); --panel-2:rgba(38,26,12,.48);
+    --amber:#f0a83c; --amber-bright:#ffcf7a; --amber-dim:#9c7226;
+    --text:#f2e8d5; --text-dim:#c8b294; --text-faint:#8a795c;
+    --line:rgba(240,168,60,.16); --line-strong:rgba(240,168,60,.34);
+    --owner:#ffe6b3; --danger:#ff6b5e;
+    /* shard accent: theme.json --acid if present, else neutral amber */
+    --shard: var(--acid, #f0a83c);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+  html, body { height:100%; width:100%; }
+  body {
+    font-family:'Noto Sans SC','Microsoft YaHei UI','PingFang SC',system-ui,sans-serif;
+    font-size:15px; color:var(--text); overflow:hidden;
+    background:
+      radial-gradient(500px 300px at 50% -8%, #3a2810 0%, transparent 60%),
+      radial-gradient(380px 240px at 88% 12%, rgba(240,168,60,.08) 0%, transparent 55%),
+      linear-gradient(180deg, var(--resin-1) 0%, var(--resin-0) 100%);
+  }
+  .mono { font-family:'JetBrains Mono',monospace; }
+
+  /* floating memory motes — the one ornament layer */
+  .motes { position:fixed; inset:0; pointer-events:none; z-index:0; }
+  .mote { position:absolute; width:3px; height:3px; border-radius:50%;
+    background:var(--amber-bright); opacity:0;
+    box-shadow:0 0 7px 2px rgba(255,207,122,.55); animation:float linear infinite; }
+  @keyframes float { 0%{transform:translateY(20px);opacity:0} 15%{opacity:.3}
+    85%{opacity:.2} 100%{transform:translateY(-110px);opacity:0} }
+
+  .call-root {
+    height:100dvh;
+    display:flex; flex-direction:column; align-items:center;
+    position:relative; z-index:1;
+  }
+
+  /* ── Top bar ── */
+  .topbar {
+    width:100%; flex-shrink:0;
+    display:flex; justify-content:space-between; align-items:center;
+    padding:16px 20px 12px;
+  }
+  .topbar-logo { font-family:'JetBrains Mono',monospace; font-size:11px;
+    letter-spacing:3px; color:var(--text-dim); }
+  .topbar-logo b { color:var(--amber); }
+  .topbar-link { display:flex; align-items:center; gap:6px;
+    font-family:'JetBrains Mono',monospace; font-size:9px; letter-spacing:1px;
+    color:var(--text-faint); }
+  .topbar-link .dot { width:6px; height:6px; border-radius:50%;
+    background:var(--shard); box-shadow:0 0 6px var(--shard);
+    animation:blink-dot 2.2s ease-in-out infinite; }
+  .topbar-time { font-family:'JetBrains Mono',monospace; font-size:10px;
+    color:var(--text-faint); }
+
+  /* ── Medallion header ── */
+  .callhead {
+    width:100%; flex-shrink:0;
+    display:flex; flex-direction:column; align-items:center; gap:6px;
+    padding:6px 20px 14px;
+    border-bottom:1px solid var(--line);
+  }
+  .medallion {
+    position:relative; width:84px; height:84px; border-radius:50%;
+    flex-shrink:0; background:var(--resin-2);
+    border:1px solid var(--line-strong);
+  }
+  .medallion img {
+    width:100%; height:100%; border-radius:50%; object-fit:cover;
+    transition:opacity 0.4s ease; display:block;
+  }
+  .medallion::before { content:""; position:absolute; inset:-5px; border-radius:50%;
+    border:1.5px solid var(--shard); opacity:.55; pointer-events:none; }
+  .medallion::after { content:""; position:absolute; inset:-5px; border-radius:50%;
+    border:1px solid var(--shard); pointer-events:none;
+    animation:ring-pulse 2s ease-out infinite; }
+  .portrait-name { font-size:17px; font-weight:700; color:var(--text); margin-top:4px; }
+  .portrait-sub { font-family:'JetBrains Mono',monospace; font-size:9px;
+    letter-spacing:2px; color:var(--text-faint); }
+  .call-timer {
+    font-family:'JetBrains Mono',monospace; font-size:24px; font-weight:500;
+    letter-spacing:5px; color:var(--amber-bright); margin-top:2px;
+    text-shadow:0 0 18px rgba(240,168,60,.4); transition:color 0.3s;
+  }
+  .call-timer.ended { color:var(--danger); text-shadow:none; }
+  .call-status-row { display:flex; align-items:center; gap:6px;
+    font-family:'JetBrains Mono',monospace; font-size:9px; letter-spacing:2px;
+    color:var(--text-dim); }
+  .pulse-dot { width:5px; height:5px; border-radius:50%; flex-shrink:0;
+    background:var(--shard); box-shadow:0 0 5px var(--shard);
+    animation:pulse-anim 1.2s ease-in-out infinite; }
+  .pulse-dot.speaking { background:var(--amber-bright); box-shadow:0 0 5px var(--amber-bright); }
+  .pulse-dot.idle { background:var(--text-faint); box-shadow:none; animation:none; }
+
+  /* ── Chat log ── */
+  .chat-log {
+    flex:1; width:100%; min-height:0;
+    overflow-y:auto; overscroll-behavior:contain;
+    padding:14px 16px;
+    display:flex; flex-direction:column; gap:10px;
+  }
+  .chat-log::-webkit-scrollbar { width:3px; }
+  .chat-log::-webkit-scrollbar-track { background:transparent; }
+  .chat-log::-webkit-scrollbar-thumb { background:var(--line-strong); border-radius:2px; }
+
+  .msg {
+    max-width:84%;
+    padding:9px 13px 6px;
+    font-size:14px; line-height:1.7;
+    border-radius:13px;
+    word-break:break-word; cursor:text; user-select:text;
+  }
+  .msg.user {
+    align-self:flex-end;
+    background:linear-gradient(180deg, rgba(255,230,179,.10), rgba(255,230,179,.05));
+    border:1px solid rgba(255,230,179,.18);
+    border-right:2px solid var(--owner);
+    border-top-right-radius:4px;
+    color:var(--text);
+  }
+  .msg.ivy {
+    align-self:flex-start;
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    border-left:2px solid color-mix(in srgb, var(--shard) 55%, transparent);
+    border-top-left-radius:4px;
+    color:var(--text);
+    backdrop-filter:blur(8px);
+  }
+  .msg.ivy.streaming { border-left-color:var(--shard); }
+  .msg-meta {
+    font-family:'JetBrains Mono',monospace; font-size:8px; letter-spacing:1px;
+    color:var(--text-faint); margin-top:5px; text-align:right;
+  }
+  .msg.ivy .msg-meta { text-align:left; }
+
+  .msg-cursor {
+    display:inline-block; width:6px; height:13px;
+    background:var(--shard); animation:blink 1s step-end infinite;
+    vertical-align:middle; margin-left:2px;
+  }
+
+  /* empty state */
+  .chat-empty {
+    flex:1; display:flex; align-items:center; justify-content:center;
+    font-family:'JetBrains Mono',monospace;
+    color:var(--text-faint); font-size:10px; letter-spacing:2px;
+  }
+
+  /* ── Debug bar (hidden unless error) ── */
+  #debug-log {
+    display:none;
+    width:calc(100% - 28px); flex-shrink:0;
+    padding:5px 12px; border-radius:10px;
+    font-size:9px; font-family:'JetBrains Mono',monospace;
+    color:var(--amber-bright);
+    background:var(--panel-2); border:1px solid var(--line);
+  }
+  #debug-log.visible { display:block; }
+
+  /* ── Text input row ── */
+  .text-input-row {
+    width:100%; flex-shrink:0;
+    padding:10px 14px 4px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .inbox-shell {
+    flex:1; display:flex; align-items:center; gap:8px;
+    background:rgba(11,6,3,.6);
+    border:1px solid var(--line); border-radius:22px;
+    padding:5px 5px 5px 16px;
+    transition:border-color .15s, box-shadow .15s;
+  }
+  .inbox-shell:focus-within { border-color:var(--amber);
+    box-shadow:0 0 0 2px rgba(240,168,60,.15); }
+  .text-input {
+    flex:1; min-width:0;
+    background:transparent; border:none; outline:none;
+    color:var(--text);
+    font-family:inherit; font-size:14px;
+    padding:6px 0;
+    caret-color:var(--amber);
+    -webkit-appearance:none;
+  }
+  .text-input::placeholder { color:var(--text-faint); }
+  .text-input:disabled { opacity:0.5; }
+
+  .send-btn {
+    width:38px; height:38px; border-radius:50%; flex-shrink:0;
+    border:none; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    background:var(--panel-2); color:var(--text-faint);
+    transition:color 0.15s, background 0.15s, box-shadow 0.15s;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .send-btn.ready {
+    background:linear-gradient(180deg, var(--amber), var(--amber-dim));
+    color:#2a1a06;
+    box-shadow:0 0 12px rgba(240,168,60,.35);
+  }
+  .send-btn:active { filter:brightness(1.15); }
+  .send-btn svg { pointer-events:none; }
+
+  /* ── Incoming-call answer bar ── */
+  .answer-bar {
+    width:calc(100% - 28px); flex-shrink:0;
+    margin:6px 14px 2px;
+    padding:15px; border-radius:16px;
+    border:1px solid var(--amber);
+    background:rgba(240,168,60,0.12);
+    color:var(--amber-bright);
+    font-family:'JetBrains Mono',monospace;
+    font-size:14px; font-weight:500; letter-spacing:3px;
+    cursor:pointer;
+    display:flex; align-items:center; justify-content:center; gap:10px;
+    animation:answer-pulse 1.1s ease-in-out infinite;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .answer-bar:active { background:rgba(240,168,60,0.28); }
+  .answer-bar .answer-icon {
+    width:22px; height:22px; border-radius:50%;
+    border:2px solid var(--amber-bright); font-size:11px;
+    display:inline-flex; align-items:center; justify-content:center;
+  }
+  @keyframes answer-pulse { 0%,100%{background:rgba(240,168,60,0.10)} 50%{background:rgba(240,168,60,0.24)} }
+
+  /* ── Controls ── */
+  .controls {
+    width:100%; flex-shrink:0;
+    padding:6px 20px 18px;
+    display:flex; flex-direction:column; align-items:center; gap:12px;
+  }
+  .controls-row { display:flex; gap:26px; align-items:center; justify-content:center; }
+
+  .ctrl-btn {
+    width:50px; height:50px; border-radius:50%; flex-shrink:0;
+    border:1px solid var(--line);
+    background:var(--panel-2); color:var(--text-dim);
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer; backdrop-filter:blur(8px);
+    transition:border-color 0.2s, color 0.2s, background 0.2s;
+  }
+  .ctrl-btn.active { border-color:var(--amber); color:var(--amber-bright); }
+  .ctrl-btn.warn   { border-color:var(--danger); color:var(--danger); }
+  .ctrl-btn svg { pointer-events:none; }
+
+  .mic-btn {
+    width:72px; height:72px; border-radius:50%; flex-shrink:0;
+    border:none; position:relative;
+    background:linear-gradient(180deg, var(--amber-bright), var(--amber-dim));
+    color:#2a1a06;
+    box-shadow:0 0 28px rgba(240,168,60,.45), inset 0 1px 0 rgba(255,255,255,.35);
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer;
+    transition:background 0.2s, box-shadow 0.2s, color 0.2s;
+  }
+  .mic-btn.recording {
+    background:linear-gradient(180deg,
+      color-mix(in srgb, var(--shard) 65%, white),
+      color-mix(in srgb, var(--shard) 75%, black));
+    box-shadow:0 0 28px color-mix(in srgb, var(--shard) 55%, transparent),
+      inset 0 1px 0 rgba(255,255,255,.35);
+  }
+  .mic-btn.processing {
+    background:var(--panel-2); color:var(--amber-bright);
+    border:1px solid var(--line-strong);
+    box-shadow:none;
+  }
+  .mic-btn svg { pointer-events:none; }
+
+  .mic-ring {
+    position:absolute; inset:-9px; border-radius:50%;
+    border:1px solid rgba(240,168,60,0.35);
+    animation:ring-pulse 1.8s ease-out infinite;
+    pointer-events:none;
+  }
+  .mic-ring.hide { display:none; }
+
+  .hangup-btn {
+    width:54px; height:54px; border-radius:50%; flex-shrink:0;
+    border:1px solid rgba(255,107,94,.4);
+    background:rgba(255,107,94,0.09);
+    color:var(--danger);
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer;
+    transition:background 0.2s;
+  }
+  .hangup-btn:active { background:rgba(255,107,94,0.2); }
+  .hangup-btn svg { pointer-events:none; }
+
+  .mic-hint {
+    font-family:'JetBrains Mono',monospace;
+    font-size:9px; color:var(--text-faint); letter-spacing:2px;
+    text-align:center;
+  }
+
+  /* ── Animations ── */
+  @keyframes pulse-anim { 0%,100%{opacity:1} 50%{opacity:0.2} }
+  @keyframes blink       { 0%,100%{opacity:1} 50%{opacity:0} }
+  @keyframes blink-dot   { 0%,100%{opacity:1} 60%{opacity:0.3} }
+  @keyframes ring-pulse  { 0%{transform:scale(1);opacity:0.5} 100%{transform:scale(1.35);opacity:0} }
+  @keyframes msg-in      { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes spin-anim   { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+  .msg { animation:msg-in 0.18s ease-out; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .msg { animation:none; }
+    .mic-ring { animation:none; }
+    .medallion::after { animation:none; }
+    .mote { animation:none; }
+  }
+</style>
+</head>
+<body>
+<div class="motes">
+  <div class="mote" style="left:18%;animation-duration:16s;animation-delay:0s"></div>
+  <div class="mote" style="left:52%;animation-duration:21s;animation-delay:6s"></div>
+  <div class="mote" style="left:82%;animation-duration:18s;animation-delay:3s"></div>
+</div>
+
+<div class="call-root">
+
+  <!-- Top bar -->
+  <div class="topbar">
+    <span class="topbar-logo">amber<b>3000</b> · CALL</span>
+    <div class="topbar-link">
+      <span class="dot" id="link-dot"></span>
+      <span id="link-label">LINK ACTIVE</span>
+    </div>
+    <span class="topbar-time" id="clock">--:--</span>
+  </div>
+
+  <!-- Medallion header -->
+  <div class="callhead">
+    <div class="medallion">
+      <img id="ivy-portrait"
+           src="/shard-portrait/{{ active_shard }}/neutral.png"
+           alt="{{ agent.name }}"
+           onerror="this.style.opacity='0.15'">
+    </div>
+    <div class="portrait-name">{{ agent.name }}</div>
+    <div class="portrait-sub" id="call-sub">{{ active_shard.upper() }} · {{ agent.version }} · 已连接</div>
+    <div class="call-timer" id="timer">00:00</div>
+    <div class="call-status-row">
+      <div class="pulse-dot" id="pulse-dot"></div>
+      <span id="call-state-text">ACTIVE</span>
+    </div>
+  </div>
+
+  <!-- Chat log -->
+  <div class="chat-log" id="chat-log">
+    <div class="chat-empty" id="chat-empty">— 开始对话 —</div>
+  </div>
+
+  <!-- Debug bar (hidden unless error) -->
+  <div id="debug-log"></div>
+
+  <!-- Text input -->
+  <div class="text-input-row">
+    <div class="inbox-shell">
+      <input
+        type="text"
+        class="text-input"
+        id="text-input"
+        placeholder="输入消息…"
+        autocomplete="off"
+        autocorrect="off"
+        spellcheck="false"
+        maxlength="500"
+      >
+      <button class="send-btn" id="send-btn" onclick="handleSendText()" aria-label="发送">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="22" y1="2" x2="11" y2="13"></line>
+          <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Incoming-call answer bar (shown only when an opener is pending) -->
+  <button id="answer-bar" class="answer-bar" onclick="answerCall()" style="display:none">
+    <span class="answer-icon">▶</span> 接听 {{ agent.name }} 的来电
+  </button>
+
+  <!-- Controls -->
+  <div class="controls">
+    <div class="mic-hint" id="mic-hint">TAP MIC TO SPEAK</div>
+    <div class="controls-row">
+      <!-- Mute toggle -->
+      <div class="ctrl-btn" id="btn-mute" onclick="toggleMute()" aria-label="静音">
+        <svg id="icon-mute" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+          <line x1="12" y1="19" x2="12" y2="23"></line>
+          <line x1="8" y1="23" x2="16" y2="23"></line>
+        </svg>
+      </div>
+      <!-- Big mic button -->
+      <div class="mic-btn" id="btn-mic" onclick="handleMicTap()" aria-label="录音">
+        <div class="mic-ring" id="mic-ring"></div>
+        <!-- mic icon (swapped by JS) -->
+        <svg id="mic-icon-rec" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+          <line x1="12" y1="19" x2="12" y2="23"></line>
+          <line x1="8" y1="23" x2="16" y2="23"></line>
+        </svg>
+        <!-- stop square (hidden by default) -->
+        <svg id="mic-icon-stop" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="none" style="display:none">
+          <rect x="4" y="4" width="16" height="16" rx="2"></rect>
+        </svg>
+        <!-- spinner (hidden by default) -->
+        <svg id="mic-icon-spin" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none;animation:spin-anim 1s linear infinite">
+          <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+        </svg>
+      </div>
+      <!-- Speaker toggle -->
+      <div class="ctrl-btn active" id="btn-speaker" onclick="toggleSpeaker()" aria-label="扬声器">
+        <svg id="icon-speaker" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+        </svg>
+      </div>
+    </div>
+    <div class="hangup-btn" id="btn-hangup" onclick="hangUp()" aria-label="挂断">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A2 2 0 0 1 10.68 13.31z"></path>
+        <line x1="1" y1="1" x2="23" y2="23"></line>
+      </svg>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── Config ────────────────────────────────────────────────────────────────────
+const ACTIVE_SHARD  = "{{ active_shard }}";
+const AGENT_NAME    = "{{ agent.name }}";
+const STORAGE_KEY   = "amber3000_call_log_" + ACTIVE_SHARD;
+const MAX_STORED    = 80;
+
+// ── State ─────────────────────────────────────────────────────────────────────
+let callSeconds   = 0;
+let timerInterval = null;
+let muted         = false;
+let speakerOn     = true;
+let callEnded     = false;
+let isRecording   = false;
+let isProcessing  = false;
+let isBusy        = false;   // true while generating/speaking
+let mediaRecorder = null;
+let audioChunks   = [];
+let ttsQueue      = [];
+let audioUnlocked = false;
+let _audioCtx     = null;
+let pendingMsg    = null;    // the streaming ivy bubble
+
+// ── Debug log (only visible on error) ────────────────────────────────────────
+function dbg(msg, isError) {
+  console.log('[CALL]', msg);
+  if (isError) {
+    const el = document.getElementById('debug-log');
+    el.textContent = msg;
+    el.classList.add('visible');
+    setTimeout(() => el.classList.remove('visible'), 6000);
+  }
+}
+
+// ── Clock ─────────────────────────────────────────────────────────────────────
+function updateClock() {
+  const n = new Date();
+  document.getElementById('clock').textContent =
+    String(n.getHours()).padStart(2,'0') + ':' + String(n.getMinutes()).padStart(2,'0');
+}
+updateClock();
+setInterval(updateClock, 10000);
+
+// ── Call timer ────────────────────────────────────────────────────────────────
+timerInterval = setInterval(() => {
+  if (callEnded) return;
+  callSeconds++;
+  const m = String(Math.floor(callSeconds/60)).padStart(2,'0');
+  const s = String(callSeconds%60).padStart(2,'0');
+  document.getElementById('timer').textContent = m + ':' + s;
+}, 1000);
+
+// ── Companion state poll (portrait emotion) ───────────────────────────────────
+async function pollState() {
+  try {
+    const r = await fetch('/api/companion/state');
+    const d = await r.json();
+    if (d.emotion) updatePortrait(d.emotion);
+  } catch(e) {}
+}
+pollState();
+setInterval(pollState, 5000);
+
+function updatePortrait(emotionFile) {
+  const img = document.getElementById('ivy-portrait');
+  const url = `/shard-portrait/${ACTIVE_SHARD}/${emotionFile}`;
+  const tmp = new Image();
+  tmp.onload = () => { img.src = url; };
+  tmp.src = url;
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// Strip Ivy's control tags so they're never shown or spoken on the call page.
+function stripTags(s) {
+  return (s || '')
+    .replace(/\[EMOTION:[^\]]*\]/gi, '')
+    .replace(/\[CALL(_IN:[^\]]*)?\]/gi, '')
+    .replace(/\[POST(:[^\]]*)?\]/gi, '')
+    .trim();
+}
+
+function nowTime() {
+  return new Date().toLocaleTimeString('zh', {hour:'2-digit', minute:'2-digit'});
+}
+
+function setCallStateText(text) {
+  document.getElementById('call-state-text').textContent = text;
+}
+
+function setPulseDot(mode) {
+  const dot = document.getElementById('pulse-dot');
+  dot.className = 'pulse-dot' + (mode === 'speaking' ? ' speaking' : mode === 'idle' ? ' idle' : '');
+}
+
+// ── Chat log — persistence ────────────────────────────────────────────────────
+function saveLog() {
+  try {
+    const msgs = [...document.querySelectorAll('#chat-log .msg')].map(el => ({
+      role: el.classList.contains('user') ? 'user' : 'ivy',
+      text: el.querySelector('.msg-text').textContent,
+      time: el.querySelector('.msg-meta').getAttribute('data-time') || nowTime()
+    }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(msgs.slice(-MAX_STORED)));
+  } catch(e) {}
+}
+
+function loadLog() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    if (stored.length > 0) {
+      stored.forEach(m => addMessage(m.role, m.text, m.time, false));
+    }
+  } catch(e) {}
+}
+
+// ── Chat log — add message ────────────────────────────────────────────────────
+function addMessage(role, text, timeStr, save=true) {
+  const log = document.getElementById('chat-log');
+
+  // hide empty-state placeholder
+  const empty = document.getElementById('chat-empty');
+  if (empty) empty.remove();
+
+  const t = timeStr || nowTime();
+  const div = document.createElement('div');
+  div.className = 'msg ' + role;
+  const label = role === 'user' ? '你' : AGENT_NAME;
+  div.innerHTML =
+    `<div class="msg-text">${escHtml(text)}</div>` +
+    `<div class="msg-meta" data-time="${t}">${label} · ${t}</div>`;
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+
+  if (save) saveLog();
+  return div;
+}
+
+// ── Streaming ivy bubble ──────────────────────────────────────────────────────
+function startPending() {
+  const log = document.getElementById('chat-log');
+
+  const empty = document.getElementById('chat-empty');
+  if (empty) empty.remove();
+
+  const div = document.createElement('div');
+  div.className = 'msg ivy streaming';
+  div.innerHTML =
+    `<div class="msg-text"><span class="msg-cursor"></span></div>` +
+    `<div class="msg-meta" data-time="${nowTime()}">${AGENT_NAME} · ...</div>`;
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+  pendingMsg = div;
+}
+
+function appendPendingToken(token) {
+  if (!pendingMsg) return;
+  const textEl = pendingMsg.querySelector('.msg-text');
+  const cursor  = textEl.querySelector('.msg-cursor');
+  if (cursor) cursor.before(document.createTextNode(token));
+  pendingMsg.parentElement.scrollTop = pendingMsg.parentElement.scrollHeight;
+}
+
+function finalizePending(fullText) {
+  if (!pendingMsg) return;
+  const t = nowTime();
+  pendingMsg.innerHTML =
+    `<div class="msg-text">${escHtml(stripTags(fullText))}</div>` +
+    `<div class="msg-meta" data-time="${t}">${AGENT_NAME} · ${t}</div>`;
+  pendingMsg.classList.remove('streaming');
+  pendingMsg = null;
+  saveLog();
+}
+
+// ── AudioContext ──────────────────────────────────────────────────────────────
+function getAudioCtx() {
+  if (!_audioCtx) _audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return _audioCtx;
+}
+
+function unlockAudio() {
+  if (audioUnlocked) return;
+  getAudioCtx().resume()
+    .then(() => { audioUnlocked = true; })
+    .catch(e => dbg('unlock err: ' + e.message, true));
+}
+
+// ── TTS queue ─────────────────────────────────────────────────────────────────
+async function enqueueTTS(sentence) {
+  if (!speakerOn) return;
+  const clean = stripTags(sentence);   // never speak a tag
+  if (!clean) return;
+  ttsQueue.push(clean);
+  drainTTSQueue();
+}
+
+let ttsRunning = false;
+async function drainTTSQueue() {
+  if (ttsRunning || ttsQueue.length === 0) return;
+  ttsRunning = true;
+  while (ttsQueue.length > 0) {
+    const sentence = ttsQueue.shift();
+    try {
+      const r = await fetch('/api/tts', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({text: sentence, shard: ACTIVE_SHARD})
+      });
+      if (!r.ok) { dbg('TTS ' + r.status, true); continue; }
+      const buf = await r.arrayBuffer();
+      setPulseDot('speaking');
+      setCallStateText('SPEAKING');
+      await new Promise(resolve => {
+        const ctx = getAudioCtx();
+        ctx.decodeAudioData(buf, decoded => {
+          const src = ctx.createBufferSource();
+          src.buffer = decoded;
+          src.connect(ctx.destination);
+          src.onended = resolve;
+          src.start(0);
+        }, () => resolve());
+      });
+    } catch(e) {
+      dbg('TTS err: ' + e.message, true);
+    }
+  }
+  ttsRunning = false;
+  setPulseDot('active');
+  setCallStateText('ACTIVE');
+}
+
+// ── Send to Ivy (/api/chat SSE) ───────────────────────────────────────────────
+async function sendToIvy(userText) {
+  if (!userText.trim() || callEnded) return;
+  setBusy(true);
+
+  addMessage('user', userText);
+  startPending();
+  setCallStateText('THINKING');
+  setPulseDot('active');
+
+  let fullReply = '';
+  let ttsBuf    = '';
+  const SENT_SPLIT = /(?<=[。！？!?\n…])/g;
+
+  // Speak completed sentences AS they stream in (mirrors the laptop UI) so the
+  // first audio starts while the rest of the reply is still arriving — instead of
+  // waiting for the whole reply to finish. flush=true on done speaks the tail.
+  function pumpTTS(flush) {
+    const parts = ttsBuf.split(SENT_SPLIT);
+    ttsBuf = flush ? '' : parts.pop();      // keep the trailing partial unless flushing
+    for (const s of parts) enqueueTTS(s);   // enqueueTTS strips tags + skips empties
+  }
+
+  try {
+    const r = await fetch('/api/chat', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({message: userText, source: 'call'})
+    });
+    const reader  = r.body.getReader();
+    const decoder = new TextDecoder();
+
+    while (true) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      const raw = decoder.decode(value);
+      for (const line of raw.split('\n')) {
+        if (!line.startsWith('data:')) continue;
+        try {
+          const obj = JSON.parse(line.slice(5));
+          if (obj.token) {
+            fullReply += obj.token;
+            ttsBuf    += obj.token;
+            appendPendingToken(obj.token);
+            pumpTTS(false);   // speak any now-complete sentence immediately
+          }
+          if (obj.done) {
+            pumpTTS(true);    // flush the final partial sentence
+          }
+        } catch(e) {}
+      }
+    }
+  } catch(e) {
+    dbg('chat err: ' + e.message, true);
+    setCallStateText('ERROR');
+  }
+
+  finalizePending(fullReply);
+  setBusy(false);
+}
+
+// ── Busy state (disables input while generating) ──────────────────────────────
+function setBusy(state) {
+  isBusy = state;
+  const inp = document.getElementById('text-input');
+  const btn = document.getElementById('send-btn');
+  inp.disabled = state;
+  if (state) {
+    btn.classList.remove('ready');
+    setCallStateText('THINKING');
+  } else {
+    updateSendBtn();
+    setCallStateText('ACTIVE');
+    setPulseDot('active');
+    document.getElementById('mic-hint').textContent = 'TAP MIC TO SPEAK';
+  }
+}
+
+// ── Text input handling ───────────────────────────────────────────────────────
+function updateSendBtn() {
+  const val = document.getElementById('text-input').value.trim();
+  document.getElementById('send-btn').classList.toggle('ready', val.length > 0);
+}
+
+document.getElementById('text-input').addEventListener('input', updateSendBtn);
+
+document.getElementById('text-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    handleSendText();
+  }
+});
+
+function handleSendText() {
+  if (isBusy || callEnded) return;
+  const inp = document.getElementById('text-input');
+  const text = inp.value.trim();
+  if (!text) return;
+  inp.value = '';
+  updateSendBtn();
+  unlockAudio();
+  answerCall();   // if a call opener is still pending, speak it first
+  sendToIvy(text);
+}
+
+// ── STT ───────────────────────────────────────────────────────────────────────
+async function transcribeBlob(blob) {
+  const ext  = blob.type.includes('mp4') ? 'mp4' : 'webm';
+  const form = new FormData();
+  form.append('audio', blob, 'recording.' + ext);
+  try {
+    const r = await fetch('/api/stt', {method: 'POST', body: form});
+    const d = await r.json();
+    return d.text || '';
+  } catch(e) {
+    dbg('STT err: ' + e.message, true);
+    return '';
+  }
+}
+
+// ── Mic handling ──────────────────────────────────────────────────────────────
+async function handleMicTap() {
+  if (callEnded || isBusy) return;
+  if (answerCall()) return;   // first tap answers the incoming opener
+  unlockAudio();
+  if (isRecording) {
+    stopRecording();
+  } else {
+    startRecording();
+  }
+}
+
+async function startRecording() {
+  if (muted) return;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+    audioChunks  = [];
+    const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+      ? 'audio/webm;codecs=opus'
+      : MediaRecorder.isTypeSupported('audio/webm')
+      ? 'audio/webm'
+      : 'audio/mp4';
+    mediaRecorder = new MediaRecorder(stream, {mimeType});
+    mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+    mediaRecorder.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop());
+      isRecording  = false;
+      isProcessing = true;
+      setMicState('processing');
+      setCallStateText('TRANSCRIBING');
+      document.getElementById('mic-hint').textContent = 'TRANSCRIBING...';
+
+      const blob = new Blob(audioChunks, {type: 'audio/webm'});
+      const text = await transcribeBlob(blob);
+      isProcessing = false;
+
+      if (text.trim()) {
+        setMicState('idle');
+        await sendToIvy(text);
+      } else {
+        dbg('未检测到语音', true);
+        setMicState('idle');
+        document.getElementById('mic-hint').textContent = 'TAP MIC TO SPEAK';
+      }
+    };
+    mediaRecorder.start();
+    isRecording = true;
+    setMicState('recording');
+    setCallStateText('LISTENING');
+    document.getElementById('mic-hint').textContent = 'TAP AGAIN TO SEND';
+    setPulseDot('speaking');
+  } catch(e) {
+    dbg('麦克风错误: ' + e.message, true);
+  }
+}
+
+function stopRecording() {
+  if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+}
+
+function setMicState(state) {
+  const btn  = document.getElementById('btn-mic');
+  const ring = document.getElementById('mic-ring');
+  btn.className = 'mic-btn' + (state === 'recording' ? ' recording' : state === 'processing' ? ' processing' : '');
+  ring.className = 'mic-ring' + (state === 'recording' ? '' : ' hide');
+  document.getElementById('mic-icon-rec').style.display  = state === 'idle' ? '' : 'none';
+  document.getElementById('mic-icon-stop').style.display = state === 'recording' ? '' : 'none';
+  document.getElementById('mic-icon-spin').style.display = state === 'processing' ? '' : 'none';
+}
+
+// ── Mute / Speaker ────────────────────────────────────────────────────────────
+function toggleMute() {
+  muted = !muted;
+  const btn = document.getElementById('btn-mute');
+  btn.classList.toggle('warn', muted);
+  // swap icon stroke color via class; icon stays same SVG
+}
+
+function toggleSpeaker() {
+  speakerOn = !speakerOn;
+  const btn = document.getElementById('btn-speaker');
+  btn.classList.toggle('active', speakerOn);
+  const icon = document.getElementById('icon-speaker');
+  if (speakerOn) {
+    icon.innerHTML = `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>`;
+  } else {
+    icon.innerHTML = `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line>`;
+  }
+}
+
+// ── Hang up ───────────────────────────────────────────────────────────────────
+function hangUp() {
+  callEnded = true;
+  clearInterval(timerInterval);
+  if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+  ttsQueue.length = 0;
+  ttsRunning = false;
+  if (_audioCtx) _audioCtx.close().catch(()=>{});
+  _audioCtx = null;
+  audioUnlocked = false;
+  document.getElementById('timer').classList.add('ended');
+  setCallStateText('ENDED');
+  setPulseDot('idle');
+  document.getElementById('call-sub').textContent = '已断开';
+  document.getElementById('link-dot').style.background = 'var(--magenta)';
+  document.getElementById('link-label').textContent = 'DISCONNECTED';
+  document.getElementById('mic-hint').textContent = '通话已结束';
+  document.getElementById('text-input').disabled = true;
+  addMessage('ivy', '通话已结束。再见～', null, false);
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+loadLog();
+
+// Fetch Ivy's pending call opener (set when [CALL] or [CALL_IN] fired).
+// We do NOT auto-play it: browsers block audio until a user gesture, and that
+// gesture (your first reply) would make the opener play batched with the reply.
+// Instead we treat it like an incoming call and speak it on the first tap.
+let pendingOpenerText = null;
+
+async function fetchCallOpener() {
+  try {
+    const r = await fetch('/api/call-reason');
+    const d = await r.json();
+    if (d.text && d.text.trim()) {
+      addMessage('ivy', d.text.trim());
+      pendingOpenerText = d.text.trim();
+      showIncoming();
+    }
+  } catch(e) {}
+}
+
+function showIncoming() {
+  document.getElementById('answer-bar').style.display = 'flex';
+  document.getElementById('mic-ring').classList.remove('hide');
+  setCallStateText('INCOMING');
+  setPulseDot('speaking');
+}
+
+// First tap "answers" the call: unlock audio, then speak the opener on its own.
+function answerCall() {
+  if (!pendingOpenerText) return false;
+  unlockAudio();
+  const text = pendingOpenerText;
+  pendingOpenerText = null;
+  document.getElementById('answer-bar').style.display = 'none';
+  document.getElementById('mic-hint').textContent = 'TAP MIC TO SPEAK';
+  document.getElementById('mic-ring').classList.add('hide');
+  setCallStateText('ACTIVE');
+  setPulseDot('active');
+  const sentences = text.split(/(?<=[。！？!?\n…])/g).filter(s => s.trim());
+  (sentences.length ? sentences : [text]).forEach(s => enqueueTTS(s.trim()));
+  return true;
+}
+
+fetchCallOpener();
+</script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+{
+  "_comment": "MCP server registry for amber3000. Each entry launches a server over stdio. 'disabled': true skips one. All MCP tools are gated (owner approves each call) by default. After editing, click the SKILLS button (or restart) to reload.",
+  "mcpServers": {
+    "fetch": {
+      "_note": "Official Python fetch server: webpage -> clean markdown. Better than the built-in fetch_url.",
+      "command": "C:\\CSstuff\\Minicoda3\\python.exe",
+      "args": ["-m", "mcp_server_fetch"]
+    },
+    "fs": {
+      "_note": "Official Node filesystem server, scoped to agent_workspace. Adds search_files/move_file/directory_tree/edit_file etc. cwd set so relative '.' resolves inside the workspace.",
+      "command": "C:\\CSstuff\\nodejs\\npx.cmd",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "C:\\amber3000_v0.0.1\\agent_workspace"],
+      "cwd": "C:\\amber3000_v0.0.1\\agent_workspace"
+    },
+    "ambertest": {
+      "_note": "Toy smoke-test server (add/reverse_text/secret_word). Kept disabled; enable to verify the MCP pipeline.",
+      "disabled": true,
+      "command": "C:\\CSstuff\\Minicoda3\\python.exe",
+      "args": ["C:\\amber3000_v0.0.1\\mcp_servers\\amber_test_server.py"]
+    },
+    "amber_pet": {
+      "_note": "ESP-Claw pet device (AMBER PET body) on the LAN. Custom firmware (2026-07-10) starts its MCP server at boot: http://<device-ip>:18791/mcp (mDNS name esp-claw.local, Streamable HTTP dialect). Last seen at 192.168.1.39 on home Wi-Fi (2026-07-12) - update the IP if DHCP moved it (UART boot log or router page shows it). Set 'disabled': true when the device is off Wi-Fi. Bridge code: core/mcp_sse.py.",
+      "transport": "http",
+      "url": "http://192.168.1.39:18791/mcp"
+    }
+  }
+}

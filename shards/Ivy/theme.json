@@ -1,0 +1,25 @@
+{
+  "name": "Void Reactor",
+
+  "_comment": "Ivy's refreshed cyberpunk: deeper void background, hotter neon magenta, brighter cyan technical accents. Recognizable as Ivy's signature acid green but pushed to feel more 'reactor under heavy load'.",
+
+  "--bg-deep":      "#060d0a",
+  "--bg-panel":     "#0e1813",
+  "--bg-elevated":  "#182820",
+  "--grid":         "#294534",
+  "--border":       "#325240",
+
+  "--acid":         "#b6ff3c",
+  "--acid-dim":     "#6b9624",
+  "--acid-bright":  "#e8ff8c",
+
+  "--magenta":      "#ff1e6b",
+  "--cyan":         "#5eeaf8",
+  "--amber":        "#ffb84d",
+
+  "--text":         "#d4e8d8",
+  "--text-dim":     "#8da39a",
+  "--text-faint":   "#5b6c63",
+
+  "--warn":         "#ff1e6b"
+}

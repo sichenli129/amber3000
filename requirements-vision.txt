@@ -1,0 +1,16 @@
+# amber3000 — WeChat VISION subprocess dependencies.
+#
+# These run in a SEPARATE conda env (ivy_3), NOT the base env:
+#   C:\CSstuff\Minicoda3\envs\ivy_3\python.exe
+#
+# watcher.py (OCR) and dot_watcher.py (red-dot nav) are launched as subprocesses
+# in this env — the interpreter path is configured in config.json under
+# vision_skills.chat_watcher.python_executable. Pins reflect the versions
+# installed in ivy_3 as of 2026-07.
+
+easyocr==1.7.2           # Chinese OCR (also pulls torch; GPU via use_gpu in config.json)
+opencv-python==4.13.0.92 # cv2 — frame-diff + red-dot HSV detection
+mss==10.2.0              # screen capture
+Pillow==12.1.1           # image handling
+numpy==2.2.6
+# torch is installed as a dependency of easyocr; the ivy_3 GPU build is torch==2.11.0+cu128

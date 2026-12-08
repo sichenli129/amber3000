@@ -1,0 +1,91 @@
+/* Isolated QQ request-inbox UI. Remove this file + qq_events.js to offline it. */
+
+#btn-qq { position: relative; }
+
+.qq-event-badge {
+  display: none;
+  position: absolute;
+  top: 5px;
+  right: 7px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  box-sizing: border-box;
+  border-radius: 9px;
+  background: #ff4d4d;
+  color: #fff;
+  font: 700 9px/15px 'JetBrains Mono', monospace;
+  text-align: center;
+  box-shadow: 0 0 8px rgba(255, 77, 77, .75);
+}
+
+.qq-event-section {
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.qq-event-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 7px;
+  color: var(--text-dim);
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+.qq-event-heading button {
+  padding: 3px 8px;
+  font-size: 9px;
+}
+
+.qq-event-list {
+  display: grid;
+  gap: 7px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.qq-event-empty {
+  padding: 10px;
+  border: 1px dashed var(--border);
+  color: var(--text-faint);
+  text-align: center;
+}
+
+.qq-event-card {
+  padding: 9px;
+  border: 1px solid var(--border);
+  background: var(--bg-deep);
+}
+
+.qq-event-card[data-status="pending"] { border-left: 2px solid var(--amber); }
+.qq-event-card[data-status="accepted"] { border-left: 2px solid var(--acid); }
+.qq-event-card[data-status="rejected"],
+.qq-event-card[data-status="failed"],
+.qq-event-card[data-status="expired"] { border-left: 2px solid var(--magenta); }
+
+.qq-event-card-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--text);
+}
+
+.qq-event-kind { color: var(--cyan); }
+.qq-event-status { color: var(--text-faint); font-size: 9px; }
+.qq-event-detail { margin-top: 5px; color: var(--text-dim); line-height: 1.5; }
+.qq-event-comment { margin-top: 4px; color: var(--text); white-space: pre-wrap; }
+.qq-event-error { margin-top: 4px; color: var(--magenta); }
+
+.qq-event-controls {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 7px;
+}
+
+.qq-event-controls button.accept { border-color: var(--acid); color: var(--acid); }
+.qq-event-controls button.reject { border-color: var(--magenta); color: var(--magenta); }
+.qq-event-controls button:disabled { opacity: .45; cursor: wait; }

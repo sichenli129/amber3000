@@ -1,0 +1,64 @@
+# ── secrets — never commit ──────────────────────────────
+secrets.json
+.env
+
+
+# ── Python runtime ───────────────────────────────────────
+__pycache__/
+*.pyc
+*.pyo
+
+# ── Claude Code local settings ───────────────────────────
+.claude/settings.local.json
+
+# ── WeChat skill runtime signal files (regenerated every run)
+skills_public/wechat/chat/latest_message.json
+skills_public/wechat/chat/last_rpa_sent.json
+skills_public/wechat/chat/watcher_ready.json
+skills_public/wechat/nav/nav_signal.json
+
+# ── WeChat skill runtime images (frame-diff snapshots + calibration output)
+skills_public/wechat/chat/jpn1.png
+skills_public/wechat/chat/jpn2.png
+skills_public/wechat/nav/debug_dot_location.png
+skills_public/wechat/nav/debug_blob_*.png
+
+# ── Agent workspace (Phase 1 scratch space, created later)
+agent_workspace/
+
+# ── Shard Plaza runtime (regenerated; config = rhythm.json + per-shard
+#    relationships.txt, which ARE tracked)
+shared_state/plaza/feed.json
+shared_state/plaza/plaza_state.json
+shared_state/plaza/archive/
+
+# ── Scheduler runtime (personal reminders; ensure_schedule recreates it)
+shared_state/schedule.json
+
+# ── AMBER PET device bind (ensure_device recreates default Ivy)
+shared_state/device.json
+
+# ── QQ request approval inbox (personal/runtime event flags)
+shared_state/qq_events.json
+shared_state/qq_access.json
+
+# ── Amber Memory v2 runtime database (must be ignored BEFORE it ever exists;
+#    Stage 1 code and tests never create it — see docs/design/amber_memory_v2_schema.md)
+shared_state/memory_v2.sqlite3
+shared_state/memory_v2.sqlite3-wal
+shared_state/memory_v2.sqlite3-shm
+#    Stage 2 runtime companions: birth certificate (+ archived copies), the
+#    on/off settings file, backups, and start-over archives — all personal state.
+shared_state/memory_v2.launch.json
+shared_state/memory_v2_settings.json
+shared_state/memory_v2_backups/
+shared_state/memory_v2*
+
+# ── Private persona data (kept local, never published)
+shards/*/contacts/
+shards/*/memories/memory_stories/
+shards/*/resin/
+shards/*/emotions/
+shards/*/voice_ref.wav
+shards/Ivy/Icecream.json
+assets/qq_stickers/

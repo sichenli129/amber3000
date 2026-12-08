@@ -1,0 +1,197 @@
+================================================================================
+  AMBER PET — PHYSICAL DEVICE ASSEMBLY BRIEF (for future agents)
+  Owner: the project owner ("十分")
+  Project root: C:\amber3000_v0.0.1
+  Last updated: 2026-06 (parts ordered; ESP32 firmware NOT written yet)
+================================================================================
+
+PURPOSE
+-------
+Guide 十分 (and agents) through building the REAL amber3000 pet hardware — ESP32
+pendant talking to the existing PC brain (app.py). Read this BEFORE suggesting
+wiring, firmware, or new purchases.
+
+Software Phase 0–1b is DONE on the server/browser (/pet virtual device).
+Phase 2 hardware = IN PROGRESS: parts purchased, assembly + ESP32 firmware next.
+
+DO NOT rebuild Phase 0–1b server features. DO NOT edit shards/Ivy/ for pet work
+unless 十分 explicitly approves.
+
+================================================================================
+ARCHITECTURE (non-negotiable)
+================================================================================
+
+  ┌─────────────────────┐         Wi-Fi / HTTPS          ┌──────────────────────┐
+  │ ESP32 pendant       │  ───────────────────────────►  │ PC running app.py    │
+  │ (face/mic/speaker)  │   POST /api/stt                │ Ivy/Nomi shards      │
+  │                     │   POST /api/chat source:"pet"  │ memory, LLM, tags    │
+  │                     │   POST /api/tts                │ device bind (1b)       │
+  └─────────────────────┘                                └──────────────────────┘
+
+• Brain stays on PC — same as web /pet today. ESP32 is a thin client, NOT a
+  second LLM stack (unlike Espressif ESP-Claw edge-agent marketing).
+• Device shard bind: server-side core/device.py + shared_state/device.json.
+  ESP32 does NOT implement [DEVICE_SWITCH] — it just hits /api/chat; server
+  handles handoff.
+• Outside home: phone hotspot + Cloudflare tunnel URL to app.py (NOT LAN IP).
+• Plugging ESP32 into a PC via USB = power/flash only. It does NOT read that
+  PC's files or install amber3000 on the host.
+
+REFERENCE DOCS (read in order)
+------------------------------
+1. CLAUDE.md — AMBER PET section, gotchas
+2. readme_for_ai.txt — WORKING (AMBER PET) + STT pipeline
+3. pet_v0_design.md — face spec, Phase roadmap, test checklist
+4. This file — hardware inventory + build order
+
+KEY SOFTWARE FILES (already built — mirror in firmware)
+-------------------------------------------------------
+  webui_public/templates/pet.html     — browser client logic to port
+  webui_public/static/js/pet_faces.js — 32×32 face renderer (port draw primitives)
+  webui_public/app.py                 — /api/stt, /api/chat, /api/tts, GET /api/device
+  core/device.py                      — _DEVICE_SHARD persistence
+  core/iflytek_stt.py                 — STT on server (ESP32 sends audio, not STT)
+
+================================================================================
+WHAT 十分 HAS ORDERED — TRACK A: DIY BREADBOARD (canonical amber pet)
+================================================================================
+
+Use this track for the main amber3000 pet firmware. Breadboard = debug bench even
+if a boxed build comes later.
+
+  #  Item (as ordered)                          Role
+  --  ----------------------------------------  ---------------------------
+  1   955465 / 5000 mAh 3.7V LiPo 带保护       Battery (~67×54×9.5 mm)
+  2   2A 5V 充放电一体 3.7V 4.2V (Type-C)      Charge + 5V out (sub if 2A
+      (replacement for out-of-stock 5V2A        integrated module was OOS)
+      integrated module with USB-A)
+  3   830孔面包板 带背胶可拼接                  Prototype wiring
+  4   1×40P 2.54mm 直针排针 ×10条               INMP441 headers (break 6P)
+  5   杜邦线 公对母 21cm ×2排                   Wiring
+  6   杜邦线 公对公 21cm ×2排                   Wiring
+  7   焊锡丝 0.8mm 有铅 45% 100g                Solder INMP441 + battery
+  8   电烙铁 六件套 可调温                       Solder INMP441 + battery
+  9   数字万用表                                 Polarity + 3.3V/5V debug
+ 10   ST7789 8针显示模组 1.14" 135×240 IPS     Color face (GND VCC SCL SDA
+      (SCL/SDA = SPI clock/data on this module)  RES DC CS BLK)
+ 11   ESP32-S3 核心板 N16R8 Type-C 已焊针       MCU + Wi-Fi/BT
+ 12   INMP441 麦克风模块 兼容版                  I2S mic (solder 6P header)
+ 13   MAX98357A I2S 功放模块 已焊排针            I2S → speaker
+ 14   8Ω 3W 喇叭 2P端子                          Audio out
+ 15   Type-C 数据线 ×2                           Flash ESP32 + charge module
+
+NOT ordered (optional / later):
+  • Power switch (use unplug B− or 5V for now)
+  • 硅胶线 22AWG (dupont OK for v1 power)
+  • Plastic project box (~10×6×3 cm class for 5000 mAh + boards)
+
+POWER WIRING (DIY — verify with multimeter before LiPo)
+-------------------------------------------------------
+  LiPo red/black  →  module B+ / B−   (red = +, confirm with meter!)
+  Module 5V+ / 5V− →  ESP32 5V & GND  (use pads, not bulky USB-A socket)
+  Type-C on module →  charge battery
+  FIRST MILESTONE: USB power ESP32 only — add battery after voice works
+
+INMP441 (I2S) — remember
+------------------------
+  VDD→3.3V  GND→GND  SCK/WS/SD→ESP32 I2S pins  L/R→GND (left channel)
+  Solder 6P pin header to round board; break from 40P strip.
+
+MAX98357 — remember
+-------------------
+  Vin→3.3V or 5V  GND  DIN/BCLK/LRC→I2S  SD→3.3V (not shutdown)
+  Speaker → green screw terminal
+
+DISPLAY (ST7789 SPI) — pin labels on module
+-------------------------------------------
+  VCC GND SCL SDA RES DC CS BLK  → map to ESP32 GPIO in firmware (TBD)
+
+================================================================================
+WHAT 十分 HAS ORDERED — TRACK B: ESP-CLAW 至尊版 (study reference)
+================================================================================
+
+Separate purchase for learning Espressif's shipped edge-agent kit — NOT the
+amber3000 architecture. Use stock firmware first (1–2 weeks max), then optional
+full reflash with custom amber pet firmware.
+
+  • 至尊版 ESP-Claw: 免焊接 免跳线 摄像头 咪头 喇叭 固件已烧录 到手即玩
+  • Extras vs amber pet: camera, servo, sensors, LED ring — ignore for pet v1
+  • May swap DIY battery/mic later — pin maps differ; expect re-wiring
+
+Agent guidance:
+  • Do NOT tell 十分 ESP-Claw = "plug into PC → amber3000 on that PC"
+  • DO use it to compare UX and (if open) source vs thin-client /pet design
+  • DIY breadboard remains canonical for amber3000 pet firmware v1
+
+================================================================================
+BUILD ORDER (agents: enforce this sequence)
+================================================================================
+
+Phase A — Desk, USB only (DIY track)
+  1. Flash ESP32 via Type-C (Arduino IDE or PlatformIO; ESP32-S3 board pack)
+  2. Wire ST7789 only → "hello face" static frame from pet_faces logic
+  3. Add Wi-Fi → store SSID/password + server URL (tunnel or http://LAN:5000)
+  4. HTTP test → GET /api/device (bound shard JSON)
+
+Phase B — Voice (still USB powered)
+  5. INMP441 + MAX98357 + speaker on breadboard
+  6. Record PCM → POST /api/stt → POST /api/chat {"message","source":"pet"}
+     → stream SSE → parse [EMOTION:] → POST /api/tts → play MP3/I2S
+  7. Match behavior to webui_public/templates/pet.html (parallel TTS order)
+
+Phase C — Battery
+  8. Multimeter: LiPo polarity, ~3.7 V at rest
+  9. Connect B+/B− to charge module; 5V+/5V− to ESP32; charge via Type-C
+ 10. Full portable test on phone hotspot + tunnel
+
+Phase D — Box + polish
+ 11. Mount in ~10 cm plastic box; tidy power wires
+ 12. Optional: power button on module K pad or inline 5V+
+ 13. ESP-Claw board: only if repurposing chassis after study
+
+Phase E — NOT v1 scope
+  • On-device wake word (KWS) — later
+  • ESP-Claw Lua/MCP stack merged into amber3000 — no
+  • PC USB file sync / "agent on any computer" — separate future PC helper app
+
+================================================================================
+FIRMWARE STATUS
+================================================================================
+
+  [ ] NOT STARTED in repo — no firmware/ or esp32/ folder yet as of 2026-06.
+  Agents: create PlatformIO or Arduino project when 十分 has parts in hand.
+  Port: PetFaces draw + idle anims from pet_faces.js; API client from pet.html.
+
+Server must be running: python webui_public/app.py (or run.bat) with secrets.json
+(iflytek for STT, fish_audio for TTS). Login/passcode does NOT apply to API from
+ESP32 unless you add device auth later (not built).
+
+================================================================================
+TEST CHECKLIST (hardware)
+================================================================================
+
+After each phase, 十分 should confirm:
+  [ ] Screen shows face; emotions update from [EMOTION:xxx] in chat stream
+  [ ] Mic utterance → correct shard reply (check /pet bind via GET /api/device)
+  [ ] Verbal "请让糯米上线" → next turn different shard voice (server 1b)
+  [ ] 25s idle → sleepy face (optional on device; match pet.html IDLE_SLEEP_MS)
+  [ ] Battery: charge LED; runtime >30 min mixed use (5000 mAh, rough)
+  [ ] Hotspot + tunnel works outside home LAN
+
+Software-only tests remain in pet_v0_design.md §6.
+
+================================================================================
+COMMON AGENT MISTAKES — AVOID
+================================================================================
+
+  × Claim Phase 2 hardware works before firmware exists
+  × Put LLM on ESP32 to "match ESP-Claw" — breaks amber3000 memory/shards
+  × Use 0.96" monochrome OLED as final face (color ST7789 was ordered)
+  × Connect LiPo without multimeter polarity check
+  × Use 192.168.x.x server URL when 十分 is on hotspot away from home
+  × Edit shards/Ivy/ for pet without approval
+  × Truncate app.py last line when editing routes
+
+================================================================================
+END — update this file when parts change or firmware lands in repo
+================================================================================

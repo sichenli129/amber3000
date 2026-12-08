@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PREVIEW · amber3000 主界面 · Amber Resin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* ============================================================================
+   AMBER RESIN — design-system preview (STATIC, placeholder data, no backend).
+   Rules of the system:
+   · The WORLD is amber: warm resin surfaces, one shared light source.
+   · The SHARD is the accent: --shard flows only through her name, ring,
+     message edge, and live dot. (Live app: fed by shards/<name>/theme.json.)
+   · Mono is metadata only. Chinese body text gets a real CJK font at 15px.
+   · Every visible control is honest — nothing fake, nothing dead.
+   ========================================================================== */
+:root{
+  --resin-0:#0b0603; --resin-1:#140c05; --resin-2:#1e1409;
+  --panel:rgba(56,38,17,.34); --panel-2:rgba(38,26,12,.48);
+  --amber:#f0a83c; --amber-bright:#ffcf7a; --amber-dim:#9c7226;
+  --text:#f2e8d5; --text-dim:#c8b294; --text-faint:#8a795c;
+  --line:rgba(240,168,60,.16); --line-strong:rgba(240,168,60,.34);
+  --owner:#ffe6b3;
+  --shard:#b6ff3c;            /* ← Ivy's accent (theme.json would set this) */
+  --shard-soft:rgba(182,255,60,.14);
+  --mem:#b6ff3c;              /* semantic: MEM is always green   */
+  --amb:#f0a83c;              /* semantic: AMB is always amber   */
+  --danger:#ff6b5e;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:'Noto Sans SC','Zen Kaku Gothic New',system-ui,sans-serif;
+  font-size:15px; color:var(--text); overflow:hidden;
+  background:
+    radial-gradient(1100px 520px at 50% -12%, #3a2810 0%, transparent 60%),
+    radial-gradient(800px 420px at 88% 10%, rgba(240,168,60,.09) 0%, transparent 55%),
+    linear-gradient(180deg, var(--resin-1) 0%, var(--resin-0) 100%);
+}
+.mono{font-family:'JetBrains Mono',monospace}
+
+/* floating memory motes — the ONE ornament layer */
+.motes{position:fixed;inset:0;pointer-events:none;z-index:0}
+.mote{position:absolute;width:3px;height:3px;border-radius:50%;
+  background:var(--amber-bright);opacity:0;
+  box-shadow:0 0 7px 2px rgba(255,207,122,.55);animation:float linear infinite}
+@keyframes float{0%{transform:translateY(30px);opacity:0}15%{opacity:.3}
+  85%{opacity:.22}100%{transform:translateY(-140px);opacity:0}}
+
+/* ── glass panel recipe (shared by every card) ── */
+.glass{
+  background:linear-gradient(168deg, rgba(66,45,20,.36), rgba(30,20,9,.52));
+  border:1px solid var(--line); border-radius:16px;
+  backdrop-filter:blur(14px);
+  box-shadow:0 10px 34px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,220,150,.07);
+}
+
+/* ============ LAYOUT ============ */
+.app{position:relative;z-index:1;display:grid;height:100vh;
+  grid-template-columns:290px 1fr 330px;
+  grid-template-rows:56px 1fr 30px;
+  gap:14px;padding:14px}
+
+/* ============ HEADER ============ */
+header{grid-column:1/-1;display:flex;align-items:center;gap:18px;padding:0 20px}
+.wordmark{font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:700;
+  letter-spacing:2px;color:var(--text)}
+.wordmark b{color:var(--amber)}
+.crumb{font-size:13px;color:var(--text-faint);display:flex;gap:8px;align-items:center}
+.crumb .sep{opacity:.4}
+.crumb .here{color:var(--text-dim)}
+.hd-right{margin-left:auto;display:flex;align-items:center;gap:14px}
+.live-pill{display:inline-flex;align-items:center;gap:7px;
+  font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:1px;
+  color:var(--text-dim);padding:6px 12px;border:1px solid var(--line);border-radius:20px}
+.live-pill i{width:7px;height:7px;border-radius:50%;background:var(--shard);
+  box-shadow:0 0 8px var(--shard);animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.clock{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text-faint);letter-spacing:1px}
+
+/* ============ LEFT — companion column ============ */
+.col-left{display:flex;flex-direction:column;gap:14px;min-height:0}
+
+.portrait{position:relative;aspect-ratio:3/4;overflow:hidden;flex-shrink:0}
+.portrait .fill{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  background:
+    radial-gradient(80% 60% at 50% 38%, rgba(182,255,60,.10) 0%, transparent 60%),
+    linear-gradient(180deg, rgba(40,28,12,.35), rgba(14,9,4,.85));
+}
+.portrait .kanji{font-family:'Noto Serif SC',serif;font-size:110px;font-weight:700;
+  color:var(--shard);opacity:.22;text-shadow:0 0 40px var(--shard)}
+.portrait .hint{position:absolute;top:12px;left:14px;
+  font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:2px;color:var(--text-faint)}
+.portrait .label{position:absolute;left:0;right:0;bottom:0;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 16px;background:linear-gradient(0deg, rgba(11,6,3,.92), transparent)}
+.portrait .name{font-size:16px;font-weight:700;color:var(--text)}
+.portrait .st{display:inline-flex;align-items:center;gap:6px;
+  font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:1px;color:var(--shard)}
+.portrait .st i{width:6px;height:6px;border-radius:50%;background:var(--shard);
+  box-shadow:0 0 6px var(--shard)}
+
+/* mood panel — the honest instrument */
+.mood{padding:14px 16px}
+.mood-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
+.mood-title{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:2px;color:var(--text-faint)}
+.mood-emo{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:2px;color:var(--shard)}
+.bar-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.bar-row:last-of-type{margin-bottom:0}
+.bar-label{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:1px;
+  color:var(--text-faint);width:30px}
+.bar{flex:1;height:4px;border-radius:3px;background:rgba(0,0,0,.45);overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:3px}
+.bar-row.amb .bar>i{width:78%;background:linear-gradient(90deg,var(--amber-dim),var(--amber));
+  box-shadow:0 0 8px rgba(240,168,60,.5)}
+.bar-row.mem .bar>i{width:41%;background:linear-gradient(90deg,#5c7d2c,var(--mem));
+  box-shadow:0 0 8px rgba(182,255,60,.35)}
+.bar-val{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-dim);
+  width:34px;text-align:right}
+.mood-foot{display:flex;justify-content:space-between;margin-top:12px;padding-top:10px;
+  border-top:1px solid var(--line);
+  font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:1px;color:var(--text-faint)}
+.mood-foot b{color:var(--text-dim);font-weight:500}
+
+/* quick access — real features only */
+.qa{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.qa-btn{display:flex;flex-direction:column;align-items:center;gap:6px;
+  padding:14px 8px;border-radius:14px;cursor:pointer;
+  background:var(--panel-2);border:1px solid var(--line);
+  transition:border-color .15s, background .15s, transform .1s}
+.qa-btn:hover{border-color:var(--line-strong);background:rgba(240,168,60,.08);transform:translateY(-1px)}
+.qa-btn .g{font-size:17px;color:var(--amber-bright)}
+.qa-btn .n{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:2px;color:var(--text-dim)}
+
+/* ============ CENTER — chat ============ */
+.chat{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.chat-head{display:flex;align-items:center;gap:13px;padding:14px 20px;
+  border-bottom:1px solid var(--line);flex-shrink:0}
+.avatar{width:40px;height:40px;border-radius:50%;flex-shrink:0;position:relative;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Noto Serif SC',serif;font-weight:700;font-size:17px;
+  color:var(--resin-0);background:linear-gradient(180deg,#d9ff8a,var(--shard))}
+.avatar::after{content:"";position:absolute;inset:-3px;border-radius:50%;
+  border:1.5px solid var(--shard);opacity:.65;box-shadow:0 0 10px var(--shard-soft)}
+.chat-id .nm{font-size:15px;font-weight:700}
+.chat-id .meta{font-family:'JetBrains Mono',monospace;font-size:10px;
+  letter-spacing:1px;color:var(--text-faint);margin-top:2px}
+.chat-head-actions{margin-left:auto;display:flex;gap:8px}
+.btn{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:1px;
+  padding:8px 14px;border-radius:10px;cursor:pointer;text-decoration:none;
+  color:var(--text-dim);background:transparent;border:1px solid var(--line);transition:.15s}
+.btn:hover{color:var(--amber-bright);border-color:var(--line-strong)}
+.btn.primary{background:linear-gradient(180deg,var(--amber),var(--amber-dim));
+  color:#2a1a06;border-color:var(--amber);font-weight:700;
+  box-shadow:0 0 16px rgba(240,168,60,.3)}
+
+.messages{flex:1;overflow-y:auto;padding:22px 24px;display:flex;flex-direction:column;gap:18px}
+.messages::-webkit-scrollbar{width:4px}
+.messages::-webkit-scrollbar-thumb{background:var(--line-strong);border-radius:2px}
+
+.sysline{align-self:center;font-family:'JetBrains Mono',monospace;font-size:10px;
+  letter-spacing:1px;color:var(--text-faint);padding:4px 14px;
+  border:1px dashed var(--line);border-radius:20px}
+
+.m{max-width:76%;display:flex;flex-direction:column;gap:5px}
+.m .who{display:flex;align-items:baseline;gap:9px;padding:0 2px}
+.m .who .n{font-size:12px;font-weight:700}
+.m .who .t{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:1px;color:var(--text-faint)}
+.m .body{padding:11px 15px;line-height:1.75;font-size:15px;border-radius:14px}
+
+.m.ivy{align-self:flex-start}
+.m.ivy .who .n{color:var(--shard)}
+.m.ivy .body{background:var(--panel-2);border:1px solid var(--line);
+  border-left:2px solid var(--shard);border-top-left-radius:4px;color:var(--text)}
+
+.m.user{align-self:flex-end;align-items:flex-end}
+.m.user .who .n{color:var(--owner)}
+.m.user .body{background:linear-gradient(180deg, rgba(255,230,179,.10), rgba(255,230,179,.05));
+  border:1px solid rgba(255,230,179,.18);border-right:2px solid var(--owner);
+  border-top-right-radius:4px;color:var(--text)}
+
+.cursor{display:inline-block;width:7px;height:15px;background:var(--shard);
+  vertical-align:-2px;margin-left:2px;animation:blink 1s step-end infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+
+/* composer */
+.composer{flex-shrink:0;padding:12px 16px 14px;border-top:1px solid var(--line)}
+.composer-row{display:flex;align-items:flex-end;gap:10px;
+  background:rgba(11,6,3,.55);border:1px solid var(--line);border-radius:14px;
+  padding:10px 12px;transition:border-color .15s, box-shadow .15s}
+.composer-row:focus-within{border-color:var(--amber);
+  box-shadow:0 0 0 2px rgba(240,168,60,.15)}
+.composer textarea{flex:1;background:transparent;border:none;outline:none;resize:none;
+  color:var(--text);font-family:inherit;font-size:15px;line-height:1.6;max-height:120px}
+.composer textarea::placeholder{color:var(--text-faint)}
+.send{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;letter-spacing:1px;
+  padding:9px 18px;border:none;border-radius:10px;cursor:pointer;
+  background:linear-gradient(180deg,var(--amber),var(--amber-dim));color:#2a1a06;
+  box-shadow:0 0 14px rgba(240,168,60,.35);transition:filter .15s}
+.send:hover{filter:brightness(1.1)}
+.composer-foot{display:flex;align-items:center;gap:10px;margin-top:9px;padding:0 2px}
+.chip{display:inline-flex;align-items:center;gap:6px;cursor:pointer;user-select:none;
+  font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:1px;
+  color:var(--text-faint);padding:5px 12px;border:1px solid var(--line);
+  border-radius:20px;transition:.15s}
+.chip:hover{color:var(--text-dim);border-color:var(--line-strong)}
+.chip.on{color:#2a1a06;background:var(--amber);border-color:var(--amber);font-weight:700}
+.composer-hint{margin-left:auto;font-family:'JetBrains Mono',monospace;
+  font-size:9px;letter-spacing:1px;color:var(--text-faint)}
+
+/* ============ RIGHT — shards ============ */
+.col-right{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.cts-head{display:flex;align-items:baseline;justify-content:space-between;
+  padding:16px 18px 12px;flex-shrink:0}
+.cts-title{font-size:13px;font-weight:700;letter-spacing:.5px}
+.cts-title .en{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:2px;
+  color:var(--text-faint);margin-left:8px}
+.cts-count{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--amber)}
+
+.cts-scroll{flex:1;overflow-y:auto;padding:0 12px 14px;display:flex;flex-direction:column;gap:10px}
+.cts-scroll::-webkit-scrollbar{width:4px}
+.cts-scroll::-webkit-scrollbar-thumb{background:var(--line-strong);border-radius:2px}
+
+/* plaza + pet doorway cards */
+.door{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;
+  cursor:pointer;text-decoration:none;border:1px solid var(--line-strong);
+  background:linear-gradient(180deg, rgba(240,168,60,.10), transparent);
+  transition:.15s;position:relative}
+.door:hover{background:rgba(240,168,60,.15);transform:translateY(-1px)}
+.door .ic{width:38px;height:38px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:17px;
+  color:#2a1a06;background:linear-gradient(180deg,var(--amber-bright),var(--amber));
+  box-shadow:0 0 12px rgba(240,168,60,.45)}
+.door .nm{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;
+  letter-spacing:1px;color:var(--amber-bright);display:flex;align-items:center;gap:7px}
+.door .sub{font-size:12px;color:var(--text-faint);margin-top:3px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px}
+.door .dot{width:7px;height:7px;border-radius:50%;background:var(--danger);
+  box-shadow:0 0 6px var(--danger)}
+.door.pet .ic{color:#062a2e;background:linear-gradient(180deg,#9df3ff,#5ce5ff);
+  box-shadow:0 0 12px rgba(92,229,255,.4)}
+.door.pet .nm{color:#9df3ff}
+
+/* contact cards */
+.ct{display:flex;gap:12px;padding:13px 14px;border-radius:14px;cursor:pointer;
+  background:var(--panel-2);border:1px solid var(--line);transition:.15s;
+  --ring:var(--text-faint)}
+.ct:hover{border-color:var(--line-strong);background:rgba(240,168,60,.06)}
+.ct.active{border-color:var(--ring);
+  box-shadow:inset 0 0 0 1px var(--ring), 0 0 18px -6px var(--ring)}
+.ct .av{width:44px;height:44px;border-radius:50%;flex-shrink:0;position:relative;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Noto Serif SC',serif;font-weight:700;font-size:18px;color:var(--resin-0)}
+.ct .av::after{content:"";position:absolute;inset:-3px;border-radius:50%;
+  border:1.5px solid var(--ring);opacity:.75}
+.ct .info{flex:1;min-width:0}
+.ct .row1{display:flex;align-items:baseline;gap:8px}
+.ct .nm{font-size:14px;font-weight:700;color:var(--text)}
+.ct .cd{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:1px;color:var(--text-faint)}
+.ct .tag{font-size:12px;color:var(--text-faint);margin-top:2px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ct .bars{display:flex;flex-direction:column;gap:4px;margin-top:7px}
+.ct .brow{display:flex;align-items:center;gap:7px}
+.ct .bl{font-family:'JetBrains Mono',monospace;font-size:8px;letter-spacing:1px;
+  color:var(--text-faint);width:24px}
+.ct .btrack{flex:1;height:3px;border-radius:2px;background:rgba(0,0,0,.45);overflow:hidden}
+.ct .btrack>i{display:block;height:100%;border-radius:2px}
+.ct .brow.amb .btrack>i{background:var(--amb)}
+.ct .brow.mem .btrack>i{background:var(--mem)}
+.ct .bv{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--text-dim);
+  width:30px;text-align:right}
+.ct .meta{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0}
+.ct .time{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--text-faint)}
+.ct .sd{width:7px;height:7px;border-radius:50%;background:var(--ring);box-shadow:0 0 6px var(--ring)}
+.ct.locked{opacity:.45;cursor:default}
+.ct.locked .av{background:rgba(0,0,0,.4);color:var(--text-faint)}
+.ct.locked .sd{background:var(--text-faint);box-shadow:none}
+
+/* ============ STATUS BAR ============ */
+footer{grid-column:1/-1;display:flex;align-items:center;gap:22px;padding:0 20px;
+  font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:1px;
+  color:var(--text-faint)}
+footer .ok{color:var(--amber)}
+footer .sp{flex:1}
+</style>
+</head>
+<body>
+
+<div class="motes">
+  <div class="mote" style="left:16%;animation-duration:17s;animation-delay:0s"></div>
+  <div class="mote" style="left:42%;animation-duration:22s;animation-delay:5s"></div>
+  <div class="mote" style="left:70%;animation-duration:19s;animation-delay:2s"></div>
+  <div class="mote" style="left:88%;animation-duration:24s;animation-delay:8s"></div>
+</div>
+
+<div class="app">
+
+  <!-- ═══ HEADER ═══ -->
+  <header class="glass">
+    <div class="wordmark">amber<b>3000</b></div>
+    <div class="crumb mono">
+      <span class="here">茶晓茵</span><span class="sep">/</span>
+      <span>companion</span><span class="sep">/</span><span>v0.9.4</span>
+    </div>
+    <div class="hd-right">
+      <span class="live-pill"><i></i>在线</span>
+      <span class="clock" id="clock">20:31</span>
+    </div>
+  </header>
+
+  <!-- ═══ LEFT — companion ═══ -->
+  <aside class="col-left">
+
+    <div class="portrait glass">
+      <div class="fill"><span class="kanji">茵</span></div>
+      <span class="hint">PORTRAIT · 立绘位</span>
+      <div class="label">
+        <span class="name">茶晓茵</span>
+        <span class="st"><i></i>ONLINE</span>
+      </div>
+    </div>
+
+    <div class="mood glass">
+      <div class="mood-top">
+        <span class="mood-title">状态 · STATE</span>
+        <span class="mood-emo">NEUTRAL</span>
+      </div>
+      <div class="bar-row amb">
+        <span class="bar-label">AMB</span>
+        <div class="bar"><i></i></div>
+        <span class="bar-val">78</span>
+      </div>
+      <div class="bar-row mem">
+        <span class="bar-label">MEM</span>
+        <div class="bar"><i></i></div>
+        <span class="bar-val">412</span>
+      </div>
+      <div class="mood-foot">
+        <span>CNF <b>6</b></span>
+        <span>deepseek-v4-pro</span>
+      </div>
+    </div>
+
+    <div class="qa">
+      <div class="qa-btn"><span class="g">⌘</span><span class="n">CODE</span></div>
+      <div class="qa-btn"><span class="g">∾</span><span class="n">LISTEN</span></div>
+      <div class="qa-btn"><span class="g">◉</span><span class="n">VISION</span></div>
+      <div class="qa-btn"><span class="g">◇</span><span class="n">SKILLS</span></div>
+    </div>
+
+  </aside>
+
+  <!-- ═══ CENTER — chat ═══ -->
+  <main class="chat glass">
+
+    <div class="chat-head">
+      <div class="avatar">茵</div>
+      <div class="chat-id">
+        <div class="nm">茶晓茵</div>
+        <div class="meta">CHA·XIAOYIN · IVY_CORE · v0.9.4</div>
+      </div>
+      <div class="chat-head-actions">
+        <a class="btn" href="#">◉ 通话</a>
+      </div>
+    </div>
+
+    <div class="messages">
+
+      <span class="sysline">▲ 茶晓茵 已上线 · 记忆载入完成</span>
+
+      <div class="m user">
+        <div class="who"><span class="t">20:26</span><span class="n">十分</span></div>
+        <div class="body">晓茵，我回来啦。今天的课好累……感觉脑子被掏空了。</div>
+      </div>
+
+      <div class="m ivy">
+        <div class="who"><span class="n">茶晓茵</span><span class="t">20:26</span></div>
+        <div class="body">哼，现在才想起来找我？……算了，看你这么惨就不骂你了。先去倒杯水，然后坐好，跟我说说今天到底怎么了。<br><br>还有——冰淇淋的账我可都记着呢，别以为装可怜就能赖掉。</div>
+      </div>
+
+      <div class="m user">
+        <div class="who"><span class="t">20:28</span><span class="n">十分</span></div>
+        <div class="body">知道啦知道啦，周末一定补上，双球的那种。</div>
+      </div>
+
+      <div class="m ivy">
+        <div class="who"><span class="n">茶晓茵</span><span class="t">20:28</span></div>
+        <div class="body">你上次也是这么说的。我已经在小本本上记了三笔了，利息按草莓味计算——<span class="cursor"></span></div>
+      </div>
+
+    </div>
+
+    <div class="composer">
+      <div class="composer-row">
+        <textarea rows="1" placeholder="发送消息给 茶晓茵……"></textarea>
+        <button class="send">发送 ⏎</button>
+      </div>
+      <div class="composer-foot">
+        <span class="chip">⌖ 任务模式</span>
+        <span class="composer-hint">Enter 发送 · Shift+Enter 换行</span>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ═══ RIGHT — shards ═══ -->
+  <aside class="col-right glass">
+
+    <div class="cts-head">
+      <span class="cts-title">碎片<span class="en">SHARDS</span></span>
+      <span class="cts-count">4</span>
+    </div>
+
+    <div class="cts-scroll">
+
+      <a class="door" href="#">
+        <div class="ic">◇</div>
+        <div>
+          <div class="nm">碎片广场 <span class="dot"></span></div>
+          <div class="sub">浮元子：今天的云像汤圆，记录一下…</div>
+        </div>
+      </a>
+
+      <a class="door pet" href="#">
+        <div class="ic">◈</div>
+        <div>
+          <div class="nm">AMBER PET</div>
+          <div class="sub">吊坠表情 · 已绑定 1 台设备</div>
+        </div>
+      </a>
+
+      <div class="ct active" style="--ring:#b6ff3c">
+        <div class="av" style="background:linear-gradient(180deg,#d9ff8a,#b6ff3c)">茵</div>
+        <div class="info">
+          <div class="row1"><span class="nm">茶晓茵</span><span class="cd">IVY_CORE</span></div>
+          <div class="tag">……哼，谁要理你啊。（才怪）</div>
+          <div class="bars">
+            <div class="brow amb"><span class="bl">AMB</span><div class="btrack"><i style="width:78%"></i></div><span class="bv">78%</span></div>
+            <div class="brow mem"><span class="bl">MEM</span><div class="btrack"><i style="width:41%"></i></div><span class="bv">412</span></div>
+          </div>
+        </div>
+        <div class="meta"><span class="time">刚刚</span><span class="sd"></span></div>
+      </div>
+
+      <div class="ct" style="--ring:#ffd166">
+        <div class="av" style="background:linear-gradient(180deg,#ffe4a3,#ffd166)">浮</div>
+        <div class="info">
+          <div class="row1"><span class="nm">浮元子</span><span class="cd">NOMI</span></div>
+          <div class="tag">汤圆观测中。请勿打扰（可以打扰）。</div>
+          <div class="bars">
+            <div class="brow amb"><span class="bl">AMB</span><div class="btrack"><i style="width:64%"></i></div><span class="bv">64%</span></div>
+            <div class="brow mem"><span class="bl">MEM</span><div class="btrack"><i style="width:13%"></i></div><span class="bv">128</span></div>
+          </div>
+        </div>
+        <div class="meta"><span class="time">14:02</span><span class="sd"></span></div>
+      </div>
+
+      <div class="ct" style="--ring:#f2a6c0">
+        <div class="av" style="background:linear-gradient(180deg,#ffd3e2,#f2a6c0)">呆</div>
+        <div class="info">
+          <div class="row1"><span class="nm">呆呆</span><span class="cd">YADON</span></div>
+          <div class="tag">……让我再想想。（五分钟后）想什么来着？</div>
+          <div class="bars">
+            <div class="brow amb"><span class="bl">AMB</span><div class="btrack"><i style="width:35%"></i></div><span class="bv">35%</span></div>
+            <div class="brow mem"><span class="bl">MEM</span><div class="btrack"><i style="width:4%"></i></div><span class="bv">37</span></div>
+          </div>
+        </div>
+        <div class="meta"><span class="time">昨天</span><span class="sd"></span></div>
+      </div>
+
+      <div class="ct locked">
+        <div class="av">??</div>
+        <div class="info">
+          <div class="row1"><span class="nm">？？？</span></div>
+          <div class="tag">尚未唤醒的碎片。</div>
+        </div>
+        <div class="meta"><span class="time">--</span><span class="sd"></span></div>
+      </div>
+
+    </div>
+  </aside>
+
+  <!-- ═══ STATUS BAR ═══ -->
+  <footer>
+    <span class="ok">◐ SYNCED</span>
+    <span>shard: Ivy</span>
+    <span>model: deepseek-v4-pro</span>
+    <span class="sp"></span>
+    <span>amber3000 · v0.0.1</span>
+  </footer>
+
+</div>
+
+<script>
+  function tick(){
+    const n=new Date();
+    document.getElementById('clock').textContent=
+      String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
+  }
+  tick(); setInterval(tick,10000);
+</script>
+</body>
+</html>

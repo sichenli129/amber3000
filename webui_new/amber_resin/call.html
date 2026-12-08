@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PREVIEW · 通话页 · Amber Resin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* ============================================================================
+   AMBER RESIN — call page preview (STATIC, placeholder data).
+   Mobile-first: on desktop this preview shows the UI inside a phone frame so
+   you can judge it at real size. The live page would fill the phone viewport.
+   Same world (amber resin), same shard accent rules as main.html.
+   ========================================================================== */
+:root{
+  --resin-0:#0b0603; --resin-1:#140c05; --resin-2:#1e1409;
+  --panel:rgba(56,38,17,.34); --panel-2:rgba(38,26,12,.48);
+  --amber:#f0a83c; --amber-bright:#ffcf7a; --amber-dim:#9c7226;
+  --text:#f2e8d5; --text-dim:#c8b294; --text-faint:#8a795c;
+  --line:rgba(240,168,60,.16); --line-strong:rgba(240,168,60,.34);
+  --owner:#ffe6b3; --danger:#ff6b5e;
+  --shard:#b6ff3c; --shard-soft:rgba(182,255,60,.14);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:'Noto Sans SC','Zen Kaku Gothic New',system-ui,sans-serif;
+  font-size:15px;color:var(--text);
+  background:
+    radial-gradient(1100px 520px at 50% -12%, #2a1d0b 0%, transparent 60%),
+    linear-gradient(180deg, #0f0904 0%, #070402 100%);
+  display:flex;align-items:center;justify-content:center;
+  min-height:100vh;padding:24px;gap:26px;flex-wrap:wrap;
+}
+.mono{font-family:'JetBrains Mono',monospace}
+
+/* ── preview-only phone frame ── */
+.preview-note{max-width:230px;font-size:13px;line-height:1.8;color:var(--text-faint)}
+.preview-note b{color:var(--amber-bright);font-weight:500}
+.phone{
+  width:390px;height:800px;border-radius:44px;padding:12px;
+  background:#151009;border:1px solid rgba(240,168,60,.22);
+  box-shadow:0 30px 80px rgba(0,0,0,.7), inset 0 0 0 2px rgba(0,0,0,.6);
+  flex-shrink:0;
+}
+.screen{
+  width:100%;height:100%;border-radius:34px;overflow:hidden;position:relative;
+  display:flex;flex-direction:column;
+  background:
+    radial-gradient(500px 300px at 50% -8%, #3a2810 0%, transparent 60%),
+    radial-gradient(380px 240px at 88% 12%, rgba(240,168,60,.08) 0%, transparent 55%),
+    linear-gradient(180deg, var(--resin-1) 0%, var(--resin-0) 100%);
+}
+@media (max-width:860px){
+  body{padding:0}
+  .preview-note{display:none}
+  .phone{width:100%;height:100dvh;border-radius:0;padding:0;border:none;box-shadow:none}
+  .screen{border-radius:0}
+}
+
+/* motes */
+.motes{position:absolute;inset:0;pointer-events:none;z-index:0}
+.mote{position:absolute;width:3px;height:3px;border-radius:50%;
+  background:var(--amber-bright);opacity:0;
+  box-shadow:0 0 7px 2px rgba(255,207,122,.55);animation:float linear infinite}
+@keyframes float{0%{transform:translateY(20px);opacity:0}15%{opacity:.3}
+  85%{opacity:.2}100%{transform:translateY(-110px);opacity:0}}
+
+/* ── top bar ── */
+.topbar{display:flex;align-items:center;justify-content:space-between;
+  padding:16px 20px 12px;flex-shrink:0;position:relative;z-index:1}
+.tb-title{font-family:'JetBrains Mono',monospace;font-size:11px;
+  letter-spacing:3px;color:var(--text-dim)}
+.tb-title b{color:var(--amber)}
+.tb-link{display:flex;align-items:center;gap:6px;
+  font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:1px;color:var(--text-faint)}
+.tb-link i{width:6px;height:6px;border-radius:50%;background:var(--shard);
+  box-shadow:0 0 6px var(--shard);animation:pulse 2.2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.tb-clock{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-faint)}
+
+/* ── medallion header ── */
+.callhead{display:flex;flex-direction:column;align-items:center;gap:8px;
+  padding:8px 20px 16px;flex-shrink:0;position:relative;z-index:1;
+  border-bottom:1px solid var(--line)}
+.medallion{position:relative;width:92px;height:92px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  background:
+    radial-gradient(60% 60% at 50% 40%, rgba(182,255,60,.14) 0%, transparent 70%),
+    linear-gradient(180deg, #2b1d0c, #150d05);
+  border:1px solid var(--line-strong)}
+.medallion .kanji{font-family:'Noto Serif SC',serif;font-size:40px;font-weight:700;
+  color:var(--shard);opacity:.85;text-shadow:0 0 22px var(--shard)}
+.medallion::before{content:"";position:absolute;inset:-5px;border-radius:50%;
+  border:1.5px solid var(--shard);opacity:.55}
+.medallion::after{content:"";position:absolute;inset:-5px;border-radius:50%;
+  border:1px solid var(--shard);animation:ring 2s ease-out infinite}
+@keyframes ring{0%{transform:scale(1);opacity:.5}100%{transform:scale(1.35);opacity:0}}
+.call-name{font-size:17px;font-weight:700;margin-top:2px}
+.call-sub{font-family:'JetBrains Mono',monospace;font-size:9px;
+  letter-spacing:2px;color:var(--text-faint)}
+.call-timer{font-family:'JetBrains Mono',monospace;font-size:26px;font-weight:500;
+  letter-spacing:5px;color:var(--amber-bright);margin-top:2px;
+  text-shadow:0 0 18px rgba(240,168,60,.4)}
+.call-state{display:flex;align-items:center;gap:6px;
+  font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:2px;color:var(--text-dim)}
+.call-state i{width:5px;height:5px;border-radius:50%;background:var(--shard);
+  box-shadow:0 0 5px var(--shard);animation:pulse 1.3s ease-in-out infinite}
+
+/* ── chat log ── */
+.log{flex:1;overflow-y:auto;min-height:0;padding:14px 16px;position:relative;z-index:1;
+  display:flex;flex-direction:column;gap:12px;overscroll-behavior:contain}
+.log::-webkit-scrollbar{width:3px}
+.log::-webkit-scrollbar-thumb{background:var(--line-strong);border-radius:2px}
+
+.m{max-width:84%;display:flex;flex-direction:column;gap:4px}
+.m .who{display:flex;align-items:baseline;gap:8px;padding:0 2px}
+.m .who .n{font-size:11px;font-weight:700}
+.m .who .t{font-family:'JetBrains Mono',monospace;font-size:8px;letter-spacing:1px;color:var(--text-faint)}
+.m .body{padding:9px 13px;line-height:1.7;font-size:14px;border-radius:13px}
+.m.ivy{align-self:flex-start}
+.m.ivy .who .n{color:var(--shard)}
+.m.ivy .body{background:var(--panel-2);border:1px solid var(--line);
+  border-left:2px solid var(--shard);border-top-left-radius:4px;
+  backdrop-filter:blur(8px)}
+.m.user{align-self:flex-end;align-items:flex-end}
+.m.user .who .n{color:var(--owner)}
+.m.user .body{background:linear-gradient(180deg, rgba(255,230,179,.10), rgba(255,230,179,.05));
+  border:1px solid rgba(255,230,179,.18);border-right:2px solid var(--owner);
+  border-top-right-radius:4px}
+.cursor{display:inline-block;width:6px;height:13px;background:var(--shard);
+  vertical-align:-2px;margin-left:2px;animation:blink 1s step-end infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+
+/* ── input row ── */
+.inrow{flex-shrink:0;padding:10px 14px;position:relative;z-index:1}
+.inbox{display:flex;align-items:center;gap:8px;
+  background:rgba(11,6,3,.6);border:1px solid var(--line);border-radius:22px;
+  padding:6px 6px 6px 16px;transition:border-color .15s, box-shadow .15s}
+.inbox:focus-within{border-color:var(--amber);box-shadow:0 0 0 2px rgba(240,168,60,.15)}
+.inbox input{flex:1;background:transparent;border:none;outline:none;
+  color:var(--text);font-family:inherit;font-size:14px;min-width:0}
+.inbox input::placeholder{color:var(--text-faint)}
+.inbox .go{width:36px;height:36px;border-radius:50%;border:none;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  background:linear-gradient(180deg,var(--amber),var(--amber-dim));color:#2a1a06;
+  box-shadow:0 0 12px rgba(240,168,60,.35)}
+
+/* ── controls ── */
+.controls{flex-shrink:0;padding:6px 20px 22px;position:relative;z-index:1;
+  display:flex;flex-direction:column;align-items:center;gap:14px}
+.hint{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:2px;color:var(--text-faint)}
+.crow{display:flex;align-items:center;gap:26px}
+.cbtn{width:50px;height:50px;border-radius:50%;cursor:pointer;
+  border:1px solid var(--line);background:var(--panel-2);color:var(--text-dim);
+  display:flex;align-items:center;justify-content:center;
+  transition:border-color .15s,color .15s;backdrop-filter:blur(8px)}
+.cbtn.active{border-color:var(--amber);color:var(--amber-bright)}
+.mic{width:78px;height:78px;border-radius:50%;cursor:pointer;position:relative;
+  border:none;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(180deg,var(--amber-bright),var(--amber-dim));color:#2a1a06;
+  box-shadow:0 0 30px rgba(240,168,60,.45), inset 0 1px 0 rgba(255,255,255,.35)}
+.mic::after{content:"";position:absolute;inset:-9px;border-radius:50%;
+  border:1px solid rgba(240,168,60,.35);animation:ring 1.9s ease-out infinite}
+.hang{width:100%;max-width:240px;padding:13px;border-radius:26px;cursor:pointer;
+  border:1px solid rgba(255,107,94,.4);background:rgba(255,107,94,.09);color:var(--danger);
+  font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;letter-spacing:3px;
+  display:flex;align-items:center;justify-content:center;gap:9px;transition:.15s}
+.hang:hover{background:rgba(255,107,94,.18)}
+</style>
+</head>
+<body>
+
+<div class="preview-note">
+  <b>预览说明</b><br>
+  真机上通话页会占满整个手机屏幕；这里用手机边框展示实际比例。<br><br>
+  窗口缩窄到手机宽度时，边框会消失、进入真实布局。
+</div>
+
+<div class="phone">
+  <div class="screen">
+
+    <div class="motes">
+      <div class="mote" style="left:18%;animation-duration:16s;animation-delay:0s"></div>
+      <div class="mote" style="left:52%;animation-duration:21s;animation-delay:6s"></div>
+      <div class="mote" style="left:82%;animation-duration:18s;animation-delay:3s"></div>
+    </div>
+
+    <!-- top bar -->
+    <div class="topbar">
+      <span class="tb-title">amber<b>3000</b> · CALL</span>
+      <span class="tb-link"><i></i>LINK</span>
+      <span class="tb-clock" id="clock">20:34</span>
+    </div>
+
+    <!-- medallion -->
+    <div class="callhead">
+      <div class="medallion"><span class="kanji">茵</span></div>
+      <div class="call-name">茶晓茵</div>
+      <div class="call-sub">IVY · COMPANION</div>
+      <div class="call-timer">03:47</div>
+      <div class="call-state"><i></i>通话中 · SPEAKING</div>
+    </div>
+
+    <!-- chat log -->
+    <div class="log">
+      <div class="m ivy">
+        <div class="who"><span class="n">茶晓茵</span><span class="t">20:31</span></div>
+        <div class="body">喂？终于接了。你再不接我就要生气了——已经开始生气了。</div>
+      </div>
+      <div class="m user">
+        <div class="who"><span class="t">20:31</span><span class="n">你</span></div>
+        <div class="body">抱歉抱歉，刚在洗碗。怎么啦？</div>
+      </div>
+      <div class="m ivy">
+        <div class="who"><span class="n">茶晓茵</span><span class="t">20:32</span></div>
+        <div class="body">日程上写着你九点要交作业。现在八点半，你的进度呢？<br><br>……洗碗不算进度。</div>
+      </div>
+      <div class="m user">
+        <div class="who"><span class="t">20:33</span><span class="n">你</span></div>
+        <div class="body">写完啦，就差检查一遍。</div>
+      </div>
+      <div class="m ivy">
+        <div class="who"><span class="n">茶晓茵</span><span class="t">20:34</span></div>
+        <div class="body">哦？那算你及格。检查完早点休息，别又熬到两点——<span class="cursor"></span></div>
+      </div>
+    </div>
+
+    <!-- text input -->
+    <div class="inrow">
+      <div class="inbox">
+        <input type="text" placeholder="输入消息…">
+        <button class="go" aria-label="发送">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" y1="2" x2="11" y2="13"></line>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- controls -->
+    <div class="controls">
+      <span class="hint">TAP MIC TO SPEAK</span>
+      <div class="crow">
+        <button class="cbtn" aria-label="静音">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+            <line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line>
+          </svg>
+        </button>
+        <button class="mic" aria-label="录音">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+            <line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line>
+          </svg>
+        </button>
+        <button class="cbtn active" aria-label="扬声器">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          </svg>
+        </button>
+      </div>
+      <button class="hang">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A2 2 0 0 1 10.68 13.31z"></path>
+          <line x1="1" y1="1" x2="23" y2="23"></line>
+        </svg>
+        挂断
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  function tick(){
+    const n=new Date();
+    document.getElementById('clock').textContent=
+      String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
+  }
+  tick(); setInterval(tick,10000);
+</script>
+</body>
+</html>

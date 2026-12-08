@@ -1,0 +1,3 @@
+# Eval result snapshots are personal runtime data — keep the folder, ignore contents.
+*
+!.gitignore

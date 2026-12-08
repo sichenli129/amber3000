@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>茶晓茵 — IVY_CORE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Major+Mono+Display&family=Share+Tech+Mono&family=Orbitron:wght@500;700&family=Zen+Kaku+Gothic+New:wght@300;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/qq_events.css') }}">
+
+{# ── Initial theme injection (no-flash on refresh) ──────────────────────────
+   Render the active shard's theme.json values into a :root block that loads
+   BEFORE any JS runs. Without this, the page would briefly paint with the
+   CSS defaults (Ivy's old palette) and then snap to the correct theme once
+   chat.js applies it — visible flash on refresh.
+   This block has higher specificity than the external CSS by virtue of
+   appearing later in the document, so it wins. #}
+{% if initial_theme %}
+<style id="initial-theme-injection">
+  :root {
+    {%- for key, value in initial_theme.items() %}
+      {%- if key.startswith('--') %}
+    {{ key }}: {{ value }};
+      {%- endif %}
+    {%- endfor %}
+  }
+</style>
+{% endif %}
+
+<style>
+  /* ── Ivy-specific overrides on top of null_sector/style.css ── */
+
+  /* Slightly wider left sidebar for CJK session titles */
+  .app {
+    grid-template-columns: 260px 1fr 320px;
+  }
+
+  /* Character frame: slightly taller for Ivy's full-body sprite */
+  .character-frame {
+    aspect-ratio: 3 / 5;
+  }
+
+  /* ── Mood display panel (replaces new-session button) ── */
+  .mood-display {
+    margin: 0 16px 16px;
+    padding: 10px 12px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 1px;
+    position: relative;
+    overflow: hidden;
+  }
+  /* top accent line */
+  .mood-display::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, var(--acid), var(--cyan), transparent);
+  }
+  .mood-display-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .mood-display-status {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--acid);
+    font-size: 9px;
+  }
+  .mood-display-emotion {
+    color: var(--cyan);
+    font-size: 9px;
+    letter-spacing: 2px;
+  }
+  .md-bar-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 5px;
+    font-size: 9px;
+  }
+  .md-bar-row:last-child { margin-bottom: 0; }
+  .md-label {
+    width: 28px;
+    color: var(--text-dim);
+  }
+  .md-bar {
+    flex: 1;
+    height: 3px;
+    background: var(--bg-deep);
+    overflow: hidden;
+  }
+  .md-fill {
+    height: 100%;
+    background: var(--acid);
+    box-shadow: 0 0 4px var(--acid);
+    transition: width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .md-fill.warn { background: var(--amber); box-shadow: 0 0 4px var(--amber); }
+  .md-fill.crit { background: var(--magenta); box-shadow: 0 0 4px var(--magenta); }
+  .md-val {
+    width: 22px;
+    text-align: right;
+    color: var(--text);
+  }
+  .md-bottom {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 8px;
+    padding-top: 6px;
+    border-top: 1px solid var(--border);
+    color: var(--text-faint);
+    font-size: 9px;
+  }
+  .md-bottom span b { color: var(--text-dim); }
+
+  /* ── Shard Plaza entry card (pinned atop the contacts pane) ── */
+  .plaza-entry {
+    display: flex; align-items: center; gap: 10px;
+    margin: 0 12px 10px; padding: 10px 12px;
+    border: 1px solid rgba(240,168,60,.35); border-radius: 10px;
+    cursor: pointer; text-decoration: none;
+    background: linear-gradient(180deg, rgba(240,168,60,.08), transparent);
+    transition: all .15s ease;
+  }
+  .plaza-entry:hover { border-color: rgba(240,168,60,.7); background: rgba(240,168,60,.12); }
+  .pe-avatar {
+    width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; color: #2a1a06; font-weight: 700;
+    background: linear-gradient(180deg, #ffcf7a, #f0a83c);
+    box-shadow: 0 0 12px rgba(240,168,60,.5);
+  }
+  .pe-info { flex: 1; min-width: 0; }
+  .pe-name {
+    font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700;
+    letter-spacing: 1px; color: #ffcf7a; display: flex; align-items: center; gap: 6px;
+  }
+  .pe-sub {
+    font-size: 11px; color: var(--text-faint, #8a8071); margin-top: 2px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .pe-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: #ff4d4d; box-shadow: 0 0 6px #ff4d4d; display: none;
+  }
+
+  /* ── Amber Pet entry card (below Plaza) ── */
+  .pet-entry {
+    display: flex; align-items: center; gap: 10px;
+    margin: 0 12px 10px; padding: 10px 12px;
+    border: 1px solid rgba(92, 229, 255, .35); border-radius: 10px;
+    cursor: pointer; text-decoration: none;
+    background: linear-gradient(180deg, rgba(92, 229, 255, .08), transparent);
+    transition: all .15s ease;
+  }
+  .pet-entry:hover { border-color: rgba(92, 229, 255, .7); background: rgba(92, 229, 255, .12); }
+  .pet-entry .pe-avatar {
+    background: linear-gradient(180deg, #7af0ff, #5ce5ff);
+    box-shadow: 0 0 12px rgba(92, 229, 255, .5);
+    font-size: 16px;
+  }
+  .pet-entry .pe-name { color: #7af0ff; }
+
+  /* ── QQ access modal ── */
+  .qq-modal-backdrop {
+    display: none;
+    position: fixed; inset: 0; z-index: 9000;
+    background: rgba(0, 0, 0, .72);
+    align-items: center; justify-content: center;
+  }
+  .qq-modal-backdrop.open { display: flex; }
+  .qq-modal {
+    width: min(480px, 92vw);
+    max-height: 85vh; overflow-y: auto;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    padding: 18px 20px 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+  }
+  .qq-modal h3 {
+    margin: 0 0 4px; font-size: 13px; letter-spacing: 2px; color: var(--cyan);
+  }
+  .qq-modal .qq-meta {
+    color: var(--text-faint); font-size: 9px; margin-bottom: 14px;
+  }
+  .qq-modal label {
+    display: block; margin: 10px 0 4px; color: var(--text-dim); font-size: 9px;
+    letter-spacing: 1px;
+  }
+  .qq-modal textarea {
+    width: 100%; min-height: 72px; resize: vertical;
+    background: var(--bg-deep); border: 1px solid var(--border);
+    color: var(--text); padding: 8px; font: inherit; box-sizing: border-box;
+  }
+  .qq-modal .qq-hint { color: var(--text-faint); font-size: 9px; margin-top: 4px; }
+  .qq-modal .qq-actions {
+    display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px;
+  }
+  .qq-modal button {
+    padding: 6px 14px; border: 1px solid var(--border);
+    background: var(--bg-deep); color: var(--text);
+    font: inherit; cursor: pointer; letter-spacing: 1px;
+  }
+  .qq-modal button.primary {
+    border-color: var(--cyan); color: var(--cyan);
+  }
+  .qq-modal button:hover { border-color: var(--acid); }
+</style>
+</head>
+<body data-agent-name="{{ agent.name }}"
+      data-agent-kanji="{{ agent.kanji }}"
+      data-active-shard="{{ active_shard }}">
+
+<div class="app">
+
+  <!-- ══════════ TOP BAR ══════════ -->
+  <header class="topbar">
+    <div class="logo">IVY<span class="slash">//</span>CORE</div>
+    <div class="breadcrumb">
+      茶晓茵
+      <span style="color:var(--text-faint)">/</span>
+      <span>companion</span>
+      <span style="color:var(--text-faint)">/</span>
+      <span>{{ agent.version }}</span>
+    </div>
+    <div class="topbar-right">
+      <span class="pill live"><span class="dot"></span>LINK ACTIVE</span>
+      <span class="pill">LAT —ms</span>
+      <span class="pill" data-clock>JST 00:00</span>
+    </div>
+  </header>
+
+  <!-- ══════════ LEFT SIDEBAR ══════════ -->
+  <aside class="sidebar-left">
+
+    <!-- Character portrait with HUD frame corners -->
+    <div class="character-frame">
+      <span class="frame-corner tl"></span>
+      <span class="frame-corner tr"></span>
+      <span class="frame-corner bl"></span>
+      <span class="frame-corner br"></span>
+
+      {% if agent.character_image %}
+        <img class="character-img" id="ivy-portrait"
+             src="{{ agent.character_image }}"
+             alt="{{ agent.name }}">
+      {% else %}
+        <div class="character-placeholder">
+          <div class="silhouette">{{ agent.kanji }}</div>
+          <div>茶晓茵<br>COMPANION</div>
+        </div>
+      {% endif %}
+
+      <div class="character-label">
+        <span id="character-label-name">{{ agent.name }}</span>
+        <span class="live-tag"><span class="dot"></span><span id="character-label-status">{{ companion.status }}</span></span>
+      </div>
+    </div>
+
+    <div class="mood-display" id="mood-display">
+      <!-- top row: status + emotion name -->
+      <div class="mood-display-top">
+        <div class="mood-display-status">
+          <span class="dot"></span>
+          <span id="md-status">{{ companion.status }}</span>
+        </div>
+        <div class="mood-display-emotion" id="md-emotion">NEUTRAL</div>
+      </div>
+
+      <!-- AMBER bar -->
+      <div class="md-bar-row">
+        <span class="md-label">AMB</span>
+        <div class="md-bar">
+          <div class="md-fill" id="md-amber-fill" style="width:{{ companion.amber }}%"></div>
+        </div>
+        <span class="md-val" id="md-amber-val">{{ companion.amber }}</span>
+      </div>
+
+      <!-- MEMORY bar (replaces the old LNK bar — memory is a count 0..1000, so
+           the bar fill is memory/10 to map onto a 0..100% scale). -->
+      <div class="md-bar-row">
+        <span class="md-label">MEM</span>
+        <div class="md-bar">
+          <div class="md-fill"
+               id="md-memory-fill" style="width:{{ (companion.memory / 10)|int }}%"></div>
+        </div>
+        <span class="md-val" id="md-memory-val">{{ companion.memory }}</span>
+      </div>
+
+      <!-- bottom: CONFUSION as plain number (MEM moved up to bar above) -->
+      <div class="md-bottom">
+        <span>CNF <b id="md-confusion-val">{{ companion.confusion }}</b></span>
+      </div>
+    </div>
+
+    <!-- ══════════ QUICK ACCESS ══════════ -->
+    <div class="section-label">QUICK ACCESS</div>
+    <div class="tools-grid">
+      <div class="tool-card" id="btn-code"  ><div class="glyph">⌘</div><div class="name">CODE</div></div>
+      <div class="tool-card" id="btn-listen"><div class="glyph">∾</div><div class="name">LISTEN</div></div>
+      <div class="tool-card" id="btn-vision"><div class="glyph">◉</div><div class="name">VISION</div></div>
+      <div class="tool-card" id="btn-skills"><div class="glyph">◇</div><div class="name">SKILLS</div></div>
+      <div class="tool-card" id="btn-qq"   ><div class="glyph">Q</div><div class="name">QQ</div><span class="qq-event-badge" id="qq-event-badge">0</span></div>
+    </div>
+
+  </aside>
+
+  <!-- ══════════ CHAT ══════════ -->
+  <main class="chat">
+    <div class="chat-header">
+      <div class="agent-avatar" style="font-size:11px;letter-spacing:2px;">IVY</div>
+
+      <div class="agent-info">
+        <h2><span id="chat-header-name">{{ agent.name }}</span><span class="kana" id="chat-header-kana">{{ agent.kana }} // {{ agent.version }}</span></h2>
+        <div class="status">◉ ONLINE · companion.core · ready</div>
+      </div>
+
+      <div class="header-actions">
+        <button class="icon-btn" title="Voice">◉</button>
+        <button class="icon-btn" title="Memory">⌬</button>
+        <button class="icon-btn" title="Settings">⚙</button>
+      </div>
+    </div>
+
+    <!-- Message feed -->
+    <div class="messages" id="messages">
+
+      <!-- Startup system message -->
+      <div class="msg system">
+        <div class="msg-body">
+          <span class="icon">▲</span>
+          {{ agent.name }} 已上线。companion.core 载入完成。
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Composer -->
+    <div class="composer">
+      <div class="composer-tools">
+        <span class="tool-chip active">◈ CONTEXT</span>
+        <span class="tool-chip">⌬ MEMORY</span>
+        <span class="tool-chip">▤ FILES</span>
+        <span class="tool-chip">◉ VOICE</span>
+        <span class="tool-chip">⌖ TOOLS</span>
+      </div>
+      <div class="input-row">
+        <span class="prompt-glyph">›</span>
+        <textarea id="input"
+                  placeholder="发送消息给 {{ agent.name }}……"
+                  rows="1"></textarea>
+        <button class="send-btn" id="send">SEND ⏎</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- ══════════ RIGHT SIDEBAR — SHARDS CONTACT PANE (WeChat-style) ══════════ -->
+  <aside class="sidebar-right contacts-pane">
+
+    <!-- Sticky header at top of the pane -->
+    <div class="contacts-header">
+      <span class="contacts-title">SHARDS // 联系人</span>
+      <span class="contacts-count">{{ shards|length }}</span>
+    </div>
+
+    <!-- Pinned Shard Plaza entry → /plaza -->
+    <a href="/plaza" class="plaza-entry" id="plaza-entry">
+      <div class="pe-avatar">◇</div>
+      <div class="pe-info">
+        <div class="pe-name">SHARD PLAZA <span class="pe-dot" id="plaza-dot"></span></div>
+        <div class="pe-sub" id="plaza-sub">碎片们的朋友圈 · 琥珀记忆</div>
+      </div>
+    </a>
+
+    <!-- Amber Pet pendant preview → /pet -->
+    <a href="/pet" class="pet-entry" id="pet-entry">
+      <div class="pe-avatar">◈</div>
+      <div class="pe-info">
+        <div class="pe-name">AMBER PET</div>
+        <div class="pe-sub">吊坠表情 · Phase 0 预览</div>
+      </div>
+    </a>
+
+    <!-- Scrollable contact list -->
+    <div class="contacts-list">
+      {% for s in shards %}
+      <div class="contact-item contact-{{ s.status }}"
+           data-shard-name="{{ s.name or '' }}">
+
+        <!-- Circular avatar (happy.png for active, angry.png for inactive,
+             silhouette for locked) -->
+        <div class="contact-avatar">
+          {% if s.portrait_url %}
+            <img src="{{ s.portrait_url }}" alt="{{ s.display_name }}">
+          {% else %}
+            <div class="contact-avatar-silhouette">??</div>
+          {% endif %}
+        </div>
+
+        <!-- Name + tagline + bars (mimics WeChat last-message preview, with stats) -->
+        <div class="contact-info">
+          <div class="contact-name-row">
+            <span class="contact-name">{{ s.display_name }}</span>
+            {% if s.codename and s.status != 'locked' %}
+              <span class="contact-codename">{{ s.codename }}</span>
+            {% endif %}
+          </div>
+          <div class="contact-subtitle">{{ s.tagline }}</div>
+
+          {% if s.status != 'locked' %}
+          <!-- Compact AMB + MEM bars (skipped on locked contacts) -->
+          <div class="contact-bars">
+            <div class="contact-bar-row amb">
+              <span class="contact-bar-label">AMB</span>
+              <div class="contact-bar">
+                <div class="contact-bar-fill" style="width:{{ s.amber_pct }}%"></div>
+              </div>
+              <span class="contact-bar-val">{{ s.amber_pct }}%</span>
+            </div>
+            <div class="contact-bar-row mem">
+              <span class="contact-bar-label">MEM</span>
+              <div class="contact-bar">
+                <div class="contact-bar-fill" style="width:{{ s.memory_pct }}%"></div>
+              </div>
+              <span class="contact-bar-val">{{ s.memory_count }}</span>
+            </div>
+          </div>
+          {% endif %}
+        </div>
+
+        <!-- Right meta: time + status dot -->
+        <div class="contact-meta">
+          {% if s.last_seen %}
+            <span class="contact-time">{{ s.last_seen }}</span>
+          {% else %}
+            <span class="contact-time contact-time-muted">--</span>
+          {% endif %}
+          <span class="contact-status-dot"></span>
+        </div>
+
+      </div>
+      {% endfor %}
+    </div>
+
+  </aside>
+
+  <!-- ══════════ STATUS BAR ══════════ -->
+  <footer class="statusbar">
+    <span class="item acid"><span class="glyph-rotate">◐</span> SYNCED</span>
+    <span class="item">model: {{ agent.model }}</span>
+    <span class="item" id="ctx-display">ctx: — / —</span>
+    <span class="spacer"></span>
+    <span class="item">companion.core</span>
+    <span class="item">build {{ agent.version }}-neon</span>
+    <span class="item acid">◉ secure tunnel</span>
+  </footer>
+
+</div>
+
+<!-- QQ whitelist / blacklist editor -->
+<div class="qq-modal-backdrop" id="qq-modal-backdrop" aria-hidden="true">
+  <div class="qq-modal" role="dialog" aria-labelledby="qq-modal-title">
+    <h3 id="qq-modal-title">QQ 控制台</h3>
+    <div class="qq-meta" id="qq-modal-meta">加载中…</div>
+    {% include "partials/qq_events.html" %}
+    <label for="qq-whitelist">白名单（陌生人 QQ 号，每行一个）</label>
+    <textarea id="qq-whitelist" spellcheck="false" placeholder="例如：123456789"></textarea>
+    <div class="qq-hint">好友与主人始终可私聊；白名单让非好友陌生人也能聊。</div>
+    <label for="qq-blacklist">黑名单（即使好友也拒收）</label>
+    <textarea id="qq-blacklist" spellcheck="false" placeholder="每行一个 QQ 号"></textarea>
+    <label for="qq-super-users">超级用户（授权读取琥珀记忆）</label>
+    <textarea id="qq-super-users" spellcheck="false" placeholder="每行一个 QQ 号"></textarea>
+    <div class="qq-hint">私聊时直接启用；群聊还要求该群同时位于超级群名单。</div>
+    <label for="qq-super-groups">超级群（需发送者也是超级用户）</label>
+    <textarea id="qq-super-groups" spellcheck="false" placeholder="每行一个群号"></textarea>
+    <div class="qq-hint">只有“超级用户 + 超级群”同时命中才会读取琥珀记忆。</div>
+    <div class="qq-actions">
+      <button type="button" id="qq-modal-cancel">取消</button>
+      <button type="button" class="primary" id="qq-modal-save">保存</button>
+    </div>
+  </div>
+</div>
+
+{# Chat UI scripts — split from the old monolithic chat.js (2026-07 cleanup).
+   ORDER MATTERS (plain scripts sharing globals + the window.Amber namespace):
+   theme (DOM refs + helpers + theme) → tts_player → chat_stream → task_mode
+   → chat_main (wiring + init) → isolated qq_events inbox. #}
+<script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+<script src="{{ url_for('static', filename='js/tts_player.js') }}"></script>
+<script src="{{ url_for('static', filename='js/chat_stream.js') }}"></script>
+<script src="{{ url_for('static', filename='js/task_mode.js') }}"></script>
+<script src="{{ url_for('static', filename='js/chat_main.js') }}"></script>
+<script src="{{ url_for('static', filename='js/qq_events.js') }}"></script>
+<script>
+  // Shard Plaza entry: latest-post preview + unread red dot (localStorage).
+  (function () {
+    var sub   = document.getElementById('plaza-sub');
+    var dot   = document.getElementById('plaza-dot');
+    var entry = document.getElementById('plaza-entry');
+    if (!entry) return;
+    fetch('/api/plaza/feed?n=1').then(function (r) { return r.json(); }).then(function (d) {
+      var p = (d.feed || [])[0];
+      if (!p) return;
+      var text = p.text || '';
+      sub.textContent = p.author + '：' + text.slice(0, 18) + (text.length > 18 ? '…' : '');
+      var seen = localStorage.getItem('plaza_last_seen') || '';
+      if ((p.created_at || '') > seen) dot.style.display = 'inline-block';
+      entry.addEventListener('click', function () {
+        localStorage.setItem('plaza_last_seen', p.created_at || '');
+      });
+    }).catch(function () {});
+  })();
+</script>
+</body>
+</html>
